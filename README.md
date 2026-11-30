@@ -13,7 +13,7 @@ Dashboard visualisasi dan simulasi **Digital Twin 3D & Telemetri IoT** untuk pem
    - Kontrol kamera 3D interaktif (Putar/Orbit, Zoom, Pan, Wireframe).
 
 2. **2D Engineering CAD Schematic**:
-   - Skema potongan melintang (*cross-section*) maket akrilik rekayasa (60 x 30 x 40 cm).
+   - Skema potongan melintang (*cross-section*) maket akrilik rekayasa (30 x 30 x 30 cm).
    - Titik probe sensor interaktif (klik pada modul ESP32 untuk melihat status telemetri perangkat & kalibrasi).
 
 3. **Telemetri & Status Triase Lereng**:
