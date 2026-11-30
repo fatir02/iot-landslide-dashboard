@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T22:42:00+07:00",
+  "title": "Design System: BPBD Geotechnical EWS Control Room",
+  "extensions": {
+    "colorMeta": {
+      "canvas-base": { "role": "neutral", "displayName": "Obsidian Base", "canonical": "#0b0e14", "tonalRamp": ["#06080c", "#0b0e14", "#111621", "#161d2b", "#1e2636", "#334155", "#64748b", "#94a3b8"] },
+      "surface-panel": { "role": "neutral", "displayName": "Panel Slate", "canonical": "#111621", "tonalRamp": ["#0b0e14", "#111621", "#161d2b", "#1e2636", "#2a3548", "#475569", "#94a3b8", "#e2e8f0"] },
+      "accent-instrument": { "role": "primary", "displayName": "Instrument Sky", "canonical": "#0ea5e9", "tonalRamp": ["#082f49", "#0c4a6e", "#0369a1", "#0284c7", "#0ea5e9", "#38bdf8", "#7dd3fc", "#e0f2fe"] },
+      "status-safe": { "role": "semantic", "displayName": "Safe Emerald", "canonical": "#10b981", "tonalRamp": ["#022c22", "#064e3b", "#065f46", "#059669", "#10b981", "#34d399", "#6ee7b7", "#d1fae5"] },
+      "status-caution": { "role": "semantic", "displayName": "Caution Amber", "canonical": "#f59e0b", "tonalRamp": ["#451a03", "#78350f", "#92400e", "#d97706", "#f59e0b", "#fbbf24", "#fcd34d", "#fef3c7"] },
+      "status-danger": { "role": "semantic", "displayName": "Danger Crimson", "canonical": "#ef4444", "tonalRamp": ["#450a0a", "#7f1d1d", "#991b1b", "#dc2626", "#ef4444", "#f87171", "#fca5a5", "#fee2e2"] }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Triage Headline", "purpose": "Status triase lereng dan judul modal." },
+      "body": { "displayName": "UI Body", "purpose": "Navigasi, tombol, label formulir, dan entri log." },
+      "label": { "displayName": "Channel Label", "purpose": "Judul singkat tiap kanal sensor." },
+      "data": { "displayName": "Tabular Telemetry", "purpose": "Angka sensor real-time, GPIO, waktu, dan kode status." }
+    },
+    "shadows": [
+      { "name": "overlay-depth", "value": "0 16px 40px rgba(0, 0, 0, 0.55)", "purpose": "Kedalaman untuk modal inspektor dan konfigurasi pra-pemasangan." }
+    ],
+    "motion": [
+      { "name": "ease-control", "value": "cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "Transisi cepat 150ms pada tombol, tab, dan kontrol." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Aksi primer seperti Setup Lokasi dan Terapkan Kalibrasi.",
+      "html": "<button class=\"ds-btn-primary\">Setup Lokasi</button>",
+      "css": ".ds-btn-primary { background: #0ea5e9; color: #ffffff; border: 1px solid #38bdf8; border-radius: 4px; padding: 6px 12px; font-family: Inter, sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 150ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-btn-primary:hover { background: #0284c7; } .ds-btn-primary:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Instrument Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Kontrol netral untuk toolbar 3D, audio, dan simulasi.",
+      "html": "<button class=\"ds-btn-secondary\">Wireframe</button>",
+      "css": ".ds-btn-secondary { background: #161d2b; color: #cbd5e1; border: 1px solid #263145; border-radius: 4px; padding: 6px 10px; font-family: Inter, sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; transition: background 150ms, color 150ms, border-color 150ms; } .ds-btn-secondary:hover { background: #1e293b; color: #f1f5f9; border-color: #334155; } .ds-btn-secondary:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }"
+    },
+    {
+      "name": "SCADA Panel Surface",
+      "kind": "card",
+      "refersTo": "panel-surface",
+      "description": "Kontainer dasar panel telemetri dan viewport.",
+      "html": "<div class=\"ds-panel\">Panel Konten</div>",
+      "css": ".ds-panel { background: #111621; color: #f1f5f9; border: 1px solid #1e2636; border-radius: 6px; padding: 12px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Geotechnical Telemetry Workbench",
+    "overview": "Sistem ini dirancang sebagai ruang kendali instrumentasi geoteknik untuk operasional BPBD dan laboratorium maket uji longsor (mode Operate). Kejelasan membaca data lebih utama daripada dekorasi: seluruh permukaan menggunakan pelapisan tonal gelap yang tenang dengan garis pemisah tipis (1px), aksen warna dibatasi untuk status aktif dan indikasi bahaya nyata, dan seluruh ikon menggunakan SVG garis konsisten (stroke 1.75px) tanpa emotikon.",
+    "keyCharacteristics": [
+      "Permukaan grafit gelap tanpa efek kilau neon atau gradien dekoratif.",
+      "Pembagian peran huruf tegas: Inter untuk navigasi, label, dan deskripsi; JetBrains Mono (tabular-nums) khusus untuk pembacaan numerik sensor, pinout GPIO, stempel waktu, dan kode triase.",
+      "Hierarki asimetris pada strip telemetri: status triase lereng memimpin secara visual di atas tiga kanal sensor pendukung."
+    ],
+    "rules": [
+      { "name": "The Restrained Signal Rule", "body": "Tombol tidak aktif, tab pasif, dan label deskriptif wajib netral (#94a3b8 / #e2e8f0). Warna semantik hijau, kuning, dan merah hanya boleh menyala saat merepresentasikan status telemetri atau tombol uji sirine.", "section": "colors" },
+      { "name": "The Data-Only Mono Rule", "body": "JetBrains Mono hanya dipakai untuk angka pengukuran, pin GPIO, waktu WIB, dan kode status (P0/P1/P2); tidak boleh digunakan sebagai kostum estetika pada tombol navigasi atau paragraf deskripsi.", "section": "typography" }
+    ],
+    "dos": [
+      "Do gunakan SVG inline satu gaya stroke untuk setiap ikon kontrol, sensor, dan status sirine.",
+      "Do gunakan tabular-nums pada seluruh angka sensor yang berubah tiap detik.",
+      "Do jaga tombol pasif tetap netral dan biarkan warna semantik menyala hanya untuk status aktif atau bahaya."
+    ],
+    "donts": [
+      "Don't gunakan emotikon atau karakter Unicode sebagai pengganti ikon di HTML, JS, maupun kanvas 3D.",
+      "Don't sarangkan kartu berborder di dalam kartu untuk sekadar mengelompokkan label yang berdekatan.",
+      "Don't biarkan toolbar kontrol terpecah menjadi dua baris padat yang memotong ruang kanvas 3D."
+    ]
+  }
+}
