@@ -252,33 +252,111 @@ function createRainSensorTexture() {
   return tex;
 }
 
-// 3D Floating Interactive Pin/Badge Generator
-function create3DAnnotationBadge(icon, label, colorHex = '#38bdf8') {
+// Draw crisp vector icon on 2D canvas for 3D sensor annotation callout
+function drawBadgeVectorIcon(ctx, iconType, colorHex) {
+  ctx.save();
+  ctx.strokeStyle = colorHex;
+  ctx.fillStyle = colorHex;
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const cx = 36;
+  const cy = 48;
+
+  if (iconType === 'esp32') {
+    ctx.strokeRect(cx - 10, cy - 10, 20, 20);
+    ctx.strokeRect(cx - 4, cy - 4, 8, 8);
+    [-6, 0, 6].forEach(d => {
+      ctx.beginPath();
+      ctx.moveTo(cx + d, cy - 15); ctx.lineTo(cx + d, cy - 10);
+      ctx.moveTo(cx + d, cy + 10); ctx.lineTo(cx + d, cy + 15);
+      ctx.moveTo(cx - 15, cy + d); ctx.lineTo(cx - 10, cy + d);
+      ctx.moveTo(cx + 10, cy + d); ctx.lineTo(cx + 15, cy + d);
+      ctx.stroke();
+    });
+  } else if (iconType === 'mpu6050') {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 5, cy + 5); ctx.lineTo(cx + 6, cy - 6);
+    ctx.moveTo(cx + 1, cy - 6); ctx.lineTo(cx + 6, cy - 6); ctx.lineTo(cx + 6, cy - 1);
+    ctx.stroke();
+  } else if (iconType === 'soil') {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 13);
+    ctx.bezierCurveTo(cx + 11, cy - 1, cx + 11, cy + 13, cx, cy + 13);
+    ctx.bezierCurveTo(cx - 11, cy + 13, cx - 11, cy - 1, cx, cy - 13);
+    ctx.stroke();
+  } else if (iconType === 'rain') {
+    ctx.beginPath();
+    ctx.arc(cx - 4, cy - 3, 6, Math.PI * 0.7, Math.PI * 1.9);
+    ctx.arc(cx + 4, cy - 4, 5, Math.PI * 1.1, Math.PI * 2.1);
+    ctx.lineTo(cx + 9, cy + 3);
+    ctx.lineTo(cx - 9, cy + 3);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 5, cy + 7); ctx.lineTo(cx - 7, cy + 13);
+    ctx.moveTo(cx + 1, cy + 7); ctx.lineTo(cx - 1, cy + 13);
+    ctx.moveTo(cx + 7, cy + 7); ctx.lineTo(cx + 5, cy + 13);
+    ctx.stroke();
+  } else {
+    // Siren / Bell vector
+    ctx.beginPath();
+    ctx.arc(cx, cy - 1, 9, Math.PI, 0);
+    ctx.lineTo(cx + 11, cy + 8);
+    ctx.lineTo(cx - 11, cy + 8);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy + 11, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// 3D Floating Interactive Telemetry Callout Tag
+function create3DAnnotationBadge(iconType, label, colorHex = '#38bdf8') {
   const canvas = document.createElement('canvas');
-  canvas.width = 384;
-  canvas.height = 128;
+  canvas.width = 360;
+  canvas.height = 96;
   const ctx = canvas.getContext('2d');
 
-  // Pill rounded background
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-  ctx.strokeStyle = colorHex;
-  ctx.lineWidth = 3;
+  ctx.fillStyle = 'rgba(11, 14, 20, 0.92)';
+  ctx.strokeStyle = 'rgba(51, 65, 85, 0.95)';
+  ctx.lineWidth = 2;
 
-  const r = 36;
+  const r = 10;
   ctx.beginPath();
-  ctx.roundRect(10, 10, 364, 108, r);
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(6, 6, 348, 84, r);
+  } else {
+    ctx.moveTo(6 + r, 6);
+    ctx.lineTo(6 + 348 - r, 6);
+    ctx.quadraticCurveTo(6 + 348, 6, 6 + 348, 6 + r);
+    ctx.lineTo(6 + 348, 6 + 84 - r);
+    ctx.quadraticCurveTo(6 + 348, 6 + 84, 6 + 348 - r, 6 + 84);
+    ctx.lineTo(6 + r, 6 + 84);
+    ctx.quadraticCurveTo(6, 6 + 84, 6, 6 + 84 - r);
+    ctx.lineTo(6, 6 + r);
+    ctx.quadraticCurveTo(6, 6, 6 + r, 6);
+    ctx.closePath();
+  }
   ctx.fill();
   ctx.stroke();
 
-  // Icon
-  ctx.font = '34px sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(icon, 30, 72);
+  // Accent bar on left edge
+  ctx.fillStyle = colorHex;
+  ctx.fillRect(6, 16, 4, 64);
 
-  // Label
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 24px "JetBrains Mono", sans-serif';
-  ctx.fillText(label, 85, 70);
+  drawBadgeVectorIcon(ctx, iconType, colorHex);
+
+  ctx.fillStyle = '#f1f5f9';
+  ctx.font = '600 22px "Inter", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(label, 68, 56);
 
   const tex = new THREE.CanvasTexture(canvas);
   const mat = new THREE.SpriteMaterial({
@@ -287,18 +365,18 @@ function create3DAnnotationBadge(icon, label, colorHex = '#38bdf8') {
     depthTest: false
   });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(1.1, 0.38, 1);
+  sprite.scale.set(0.64, 0.175, 1);
   return sprite;
 }
 
-// Build 3D Wiring Cables with realistic draping
-function createWireHarness(points, colorHex, radius = 0.014) {
+// Build sleek insulated 3D wiring cables
+function createWireHarness(points, colorHex, radius = 0.0055) {
   const curve = new THREE.CatmullRomCurve3(points);
-  const geo = new THREE.TubeGeometry(curve, 32, radius, 8, false);
+  const geo = new THREE.TubeGeometry(curve, 28, radius, 8, false);
   const mat = new THREE.MeshStandardMaterial({
     color: colorHex,
-    roughness: 0.5,
-    metalness: 0.2
+    roughness: 0.65,
+    metalness: 0.15
   });
   return new THREE.Mesh(geo, mat);
 }
@@ -309,31 +387,51 @@ function createWireHarness(points, colorHex, radius = 0.014) {
 // ==========================================
 let esp32NodeMesh, mpu6050Mesh, soilSensorMesh, rainSensorMesh, sirenBeaconMesh;
 let esp32LedBlue, sirenStrobeLight;
+let mpuGroup, mpuWire;
+let lastMpuAnchor = new THREE.Vector3();
+
+function getMpuWireCurvePoints(anchor) {
+  return [
+    anchor,
+    new THREE.Vector3(-0.78, 2.75, -0.18),
+    new THREE.Vector3(-1.46, 3.06, -0.32),
+    new THREE.Vector3(-1.545, 2.16, -0.30)
+  ];
+}
+
+function getMpuAnchorInSlope() {
+  if (!mpuGroup || !slidingSoilWedge) return new THREE.Vector3(-0.13, 2.05, 0.14);
+  mpuGroup.updateMatrix();
+  slidingSoilWedge.updateMatrix();
+  return new THREE.Vector3(0, 0.40, 0)
+    .applyMatrix4(mpuGroup.matrix)
+    .applyMatrix4(slidingSoilWedge.matrix);
+}
 
 function buildAllDetailedSensors() {
   interactiveSensors = [];
   sensorSprites = [];
 
   // ----------------------------------------
-  // 1. ESP32 DOIT DEVKIT V1 (Central Node)
+  // 1. ESP32 DOIT DEVKIT V1 (Left Exterior Wall)
   // ----------------------------------------
-  // Mounted on clear acrylic laboratory side-bracket on the flume rim
   const esp32Group = new THREE.Group();
-  esp32Group.position.set(-2.75, 2.45, -0.7);
-  esp32Group.rotation.y = Math.PI / 2;
+  esp32Group.position.set(-1.545, 2.08, -0.35);
+  esp32Group.rotation.y = -Math.PI / 2;
+  esp32Group.scale.set(0.76, 0.76, 0.76);
   slopeGroup.add(esp32Group);
 
-  // Acrylic Mounting Standoff Plate
-  const mountPlateGeo = new THREE.BoxGeometry(0.72, 0.42, 0.04);
+  // Clear Acrylic Mounting Standoff Plate
   const mountPlateMat = new THREE.MeshPhysicalMaterial({
-    color: 0x38bdf8,
+    color: 0xbae6fd,
     transparent: true,
-    opacity: 0.7,
-    transmission: 0.9,
-    roughness: 0.1
+    opacity: 0.35,
+    roughness: 0.08,
+    clearcoat: 1.0,
+    depthWrite: false
   });
-  const mountPlate = new THREE.Mesh(mountPlateGeo, mountPlateMat);
-  mountPlate.position.z = -0.025;
+  const mountPlate = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.42, 0.03), mountPlateMat);
+  mountPlate.position.z = -0.02;
   esp32Group.add(mountPlate);
 
   // 4 Brass Standoffs
@@ -347,34 +445,31 @@ function buildAllDetailedSensors() {
   });
 
   // ESP32 Main PCB Board
-  const espBoardGeo = new THREE.BoxGeometry(0.58, 0.30, 0.025);
   const espBoardMat = new THREE.MeshStandardMaterial({
     map: createESP32Texture(),
     roughness: 0.4,
     metalness: 0.3
   });
-  esp32NodeMesh = new THREE.Mesh(espBoardGeo, espBoardMat);
+  esp32NodeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.30, 0.025), espBoardMat);
   esp32NodeMesh.position.z = 0.025;
   esp32NodeMesh.userData = { sensorKey: 'esp32', name: 'ESP32 DOIT DevKit V1 (Main MCU)' };
   esp32Group.add(esp32NodeMesh);
   interactiveSensors.push(esp32NodeMesh);
 
-  // Dual Header Pin Strips (Black plastic + gold contacts)
+  // Dual Header Pin Strips
   const headerGeo = new THREE.BoxGeometry(0.48, 0.035, 0.05);
   const headerMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
   const hTop = new THREE.Mesh(headerGeo, headerMat); hTop.position.set(0.02, 0.13, 0.04); esp32Group.add(hTop);
   const hBot = new THREE.Mesh(headerGeo, headerMat); hBot.position.set(0.02, -0.13, 0.04); esp32Group.add(hBot);
 
   // ESP32 Blue Telemetry Status LED (GPIO 2)
-  const blueLedGeo = new THREE.SphereGeometry(0.02, 8, 8);
-  const blueLedMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-  esp32LedBlue = new THREE.Mesh(blueLedGeo, blueLedMat);
+  esp32LedBlue = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
   esp32LedBlue.position.set(-0.16, 0.02, 0.045);
   esp32Group.add(esp32LedBlue);
 
-  // Badge 3D Pin for ESP32
-  const badgeESP = create3DAnnotationBadge('💻', 'ESP32 Gateway', '#38bdf8');
-  badgeESP.position.set(0, 0.32, 0.08);
+  const badgeESP = create3DAnnotationBadge('esp32', 'ESP32 Gateway', '#38bdf8');
+  badgeESP.scale.set(0.80, 0.22, 1);
+  badgeESP.position.set(0, 0.36, 0.08);
   badgeESP.userData = { sensorKey: 'esp32' };
   esp32Group.add(badgeESP);
   sensorSprites.push(badgeESP);
@@ -382,63 +477,62 @@ function buildAllDetailedSensors() {
   // ----------------------------------------
   // 2. MPU-6050 INCLINOMETER PROBE (In-Slope)
   // ----------------------------------------
-  // Driven into the active sliding mass on the slope
-  const mpuGroup = new THREE.Group();
-  mpuGroup.position.set(0.05, 0.55, 0.25);
+  mpuGroup = new THREE.Group();
+  const mpuLx = 0.02;
+  const mpuLz = 0.12;
+  const lySurface = typeof getWedgeLocalTopY === 'function' ? getWedgeLocalTopY(mpuLx, mpuLz) : 0.34;
+  mpuGroup.position.set(mpuLx, lySurface + 0.03, mpuLz);
   slidingSoilWedge.add(mpuGroup);
 
   // Stainless Steel Ground Stake Probe Rod
-  const stakeGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.85, 16);
-  const stakeMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.9, roughness: 0.2 });
-  const stakeRod = new THREE.Mesh(stakeGeo, stakeMat);
-  stakeRod.position.y = -0.15;
+  const stakeRod = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.015, 0.015, 0.54, 16),
+    new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.9, roughness: 0.2 })
+  );
+  stakeRod.position.y = -0.12;
   stakeRod.castShadow = true;
   mpuGroup.add(stakeRod);
 
-  // Transparent Acrylic Cylindrical Capsule Sleeve
-  const capsuleGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.36, 16);
+  // Crystal-Clear Acrylic Cylindrical Capsule Sleeve
   const capsuleMat = new THREE.MeshPhysicalMaterial({
     color: 0xe0f2fe,
     transparent: true,
-    opacity: 0.75,
-    transmission: 0.92,
-    roughness: 0.08,
+    opacity: 0.22,
+    roughness: 0.04,
+    clearcoat: 1.0,
     depthWrite: false
   });
-  const capsule = new THREE.Mesh(capsuleGeo, capsuleMat);
-  capsule.position.y = 0.36;
+  const capsule = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.26, 16), capsuleMat);
+  capsule.position.y = 0.25;
   mpuGroup.add(capsule);
 
   // MPU-6050 Cyan PCB Board Inside Capsule
-  const mpuGeo = new THREE.BoxGeometry(0.24, 0.24, 0.02);
   const mpuMat = new THREE.MeshStandardMaterial({
     map: createMPU6050Texture(),
     roughness: 0.3,
     metalness: 0.4
   });
-  mpu6050Mesh = new THREE.Mesh(mpuGeo, mpuMat);
-  mpu6050Mesh.position.y = 0.36;
+  mpu6050Mesh = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.17, 0.018), mpuMat);
+  mpu6050Mesh.position.y = 0.25;
   mpu6050Mesh.userData = { sensorKey: 'mpu6050', name: 'MPU-6050 Gyro/Inclinometer (GY-521)' };
   mpuGroup.add(mpu6050Mesh);
   interactiveSensors.push(mpu6050Mesh);
 
   // Mini Status LED on MPU
-  const mpuLedGeo = new THREE.SphereGeometry(0.02, 8, 8);
-  const mpuLedMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
-  sensorLedMesh = new THREE.Mesh(mpuLedGeo, mpuLedMat);
-  sensorLedMesh.position.set(0.07, 0.44, 0.02);
+  sensorLedMesh = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), new THREE.MeshBasicMaterial({ color: 0x10b981 }));
+  sensorLedMesh.position.set(0.052, 0.32, 0.018);
   mpuGroup.add(sensorLedMesh);
 
   // External RF Whip Antenna on Capsule
-  const antGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.32, 8);
-  const antMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9 });
-  const ant = new THREE.Mesh(antGeo, antMat);
-  ant.position.set(0.08, 0.65, 0);
+  const ant = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.005, 0.005, 0.22, 8),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9 })
+  );
+  ant.position.set(0.055, 0.46, 0);
   mpuGroup.add(ant);
 
-  // Badge 3D Pin for MPU-6050
-  const badgeMPU = create3DAnnotationBadge('🧭', 'MPU-6050 Lereng', '#0284c7');
-  badgeMPU.position.set(0, 0.72, 0);
+  const badgeMPU = create3DAnnotationBadge('mpu6050', 'MPU-6050 Lereng', '#38bdf8');
+  badgeMPU.position.set(0, 0.56, 0);
   badgeMPU.userData = { sensorKey: 'mpu6050' };
   mpuGroup.add(badgeMPU);
   sensorSprites.push(badgeMPU);
@@ -446,74 +540,66 @@ function buildAllDetailedSensors() {
   // ----------------------------------------
   // 3. CAPACITIVE SOIL MOISTURE SENSOR v1.2
   // ----------------------------------------
-  // Inserted in soil strata, flush with front transparent acrylic wall
   const soilGroup = new THREE.Group();
-  soilGroup.position.set(0.85, 1.05, 1.20);
+  soilGroup.position.set(0.24, 1.12, 1.38);
   slopeGroup.add(soilGroup);
 
-  const soilPcbGeo = new THREE.BoxGeometry(0.18, 0.48, 0.018);
   const soilPcbMat = new THREE.MeshStandardMaterial({
     map: createMoistureSensorTexture(),
     roughness: 0.4,
     metalness: 0.2
   });
-  soilSensorMesh = new THREE.Mesh(soilPcbGeo, soilPcbMat);
+  soilSensorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.40, 0.016), soilPcbMat);
   soilSensorMesh.userData = { sensorKey: 'soil', name: 'Capacitive Soil Moisture Sensor v1.2' };
   soilGroup.add(soilSensorMesh);
   interactiveSensors.push(soilSensorMesh);
 
-  // White 3-Pin JST Connector at top
-  const jstGeo = new THREE.BoxGeometry(0.09, 0.04, 0.04);
-  const jstMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
-  const jst = new THREE.Mesh(jstGeo, jstMat);
-  jst.position.y = 0.22;
+  const jst = new THREE.Mesh(
+    new THREE.BoxGeometry(0.07, 0.032, 0.032),
+    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+  );
+  jst.position.y = 0.19;
   soilGroup.add(jst);
 
-  // Badge 3D Pin for Soil Sensor
-  const badgeSoil = create3DAnnotationBadge('🌱', 'Kelembapan v1.2', '#10b981');
-  badgeSoil.position.set(0, 0.42, 0.05);
+  const badgeSoil = create3DAnnotationBadge('soil', 'Kelembapan v1.2', '#10b981');
+  badgeSoil.position.set(0.10, 0.32, 0.04);
   badgeSoil.userData = { sensorKey: 'soil' };
   soilGroup.add(badgeSoil);
   sensorSprites.push(badgeSoil);
 
   // ----------------------------------------
-  // 4. RAINDROP SENSOR & LM393 COMPARATOR
+  // 4. RAINDROP SENSOR & LM393 (Back-Left Upper Bracket)
   // ----------------------------------------
-  // Mounted on rain catchment bracket under spray manifold
   const rainGroup = new THREE.Group();
-  rainGroup.position.set(-1.35, 2.72, 0.9);
+  rainGroup.position.set(-0.98, 2.86, -0.78);
+  rainGroup.scale.set(0.82, 0.82, 0.82);
   slopeGroup.add(rainGroup);
 
-  // Rain Catchment Sensing Grid Plate
-  const rainPcbGeo = new THREE.BoxGeometry(0.36, 0.28, 0.02);
   const rainPcbMat = new THREE.MeshStandardMaterial({
     map: createRainSensorTexture(),
     roughness: 0.3,
     metalness: 0.6
   });
-  rainSensorMesh = new THREE.Mesh(rainPcbGeo, rainPcbMat);
-  rainSensorMesh.rotation.x = -Math.PI / 6; // Angled rain catchment
+  rainSensorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.018), rainPcbMat);
+  rainSensorMesh.rotation.x = -Math.PI / 6;
   rainSensorMesh.userData = { sensorKey: 'rain', name: 'Raindrop Sensor Board & LM393' };
   rainGroup.add(rainSensorMesh);
   interactiveSensors.push(rainSensorMesh);
 
-  // Small LM393 Module Board beside it
-  const lm393Geo = new THREE.BoxGeometry(0.18, 0.12, 0.02);
-  const lm393Mat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 });
-  const lm393 = new THREE.Mesh(lm393Geo, lm393Mat);
-  lm393.position.set(0.32, 0.02, 0);
+  const lm393 = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 0.11, 0.018),
+    new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 })
+  );
+  lm393.position.set(0.27, 0.02, 0);
   rainGroup.add(lm393);
 
-  // Blue potentiometer trimmer on LM393
-  const potGeo = new THREE.BoxGeometry(0.04, 0.04, 0.03);
-  const potMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6 });
-  const pot = new THREE.Mesh(potGeo, potMat);
-  pot.position.set(0.32, 0.02, 0.02);
+  const pot = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.025), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
+  pot.position.set(0.27, 0.02, 0.018);
   rainGroup.add(pot);
 
-  // Badge 3D Pin for Rain Sensor
-  const badgeRain = create3DAnnotationBadge('🌧️', 'Sensor Hujan', '#60a5fa');
-  badgeRain.position.set(0, 0.35, 0);
+  const badgeRain = create3DAnnotationBadge('rain', 'Sensor Hujan', '#60a5fa');
+  badgeRain.scale.set(0.75, 0.21, 1);
+  badgeRain.position.set(0.05, 0.28, 0);
   badgeRain.userData = { sensorKey: 'rain' };
   rainGroup.add(badgeRain);
   sensorSprites.push(badgeRain);
@@ -521,94 +607,93 @@ function buildAllDetailedSensors() {
   // ----------------------------------------
   // 5. INDUSTRIAL SIREN BEACON & PIEZO BUZZER
   // ----------------------------------------
-  // Mounted on corner structural post of the aquarium
   const sirenGroup = new THREE.Group();
-  sirenGroup.position.set(-2.9, 2.85, 1.25);
+  sirenGroup.position.set(-1.50, 3.13, 1.48);
   slopeGroup.add(sirenGroup);
 
-  // Black Piezo Buzzer Module
-  const buzzerGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.06, 16);
-  const buzzerMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.3 });
-  const buzzer = new THREE.Mesh(buzzerGeo, buzzerMat);
-  buzzer.position.set(0, 0, 0);
+  const buzzer = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.055, 0.055, 0.048, 16),
+    new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.3 })
+  );
   buzzer.userData = { sensorKey: 'siren', name: 'Piezo Buzzer & Emergency Siren' };
   sirenGroup.add(buzzer);
   interactiveSensors.push(buzzer);
 
-  // Buzzer sound hole
-  const holeGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.062, 8);
-  const holeMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
-  const hole = new THREE.Mesh(holeGeo, holeMat);
+  const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.05, 8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
   hole.position.y = 0.005;
   buzzer.add(hole);
 
-  // Red Strobe Siren Dome Lens
-  const sirenDomeGeo = new THREE.CylinderGeometry(0.06, 0.07, 0.14, 16);
   const sirenDomeMat = new THREE.MeshPhysicalMaterial({
     color: 0xef4444,
     transparent: true,
-    opacity: 0.85,
-    roughness: 0.1,
-    transmission: 0.8,
+    opacity: 0.58,
+    roughness: 0.08,
     clearcoat: 1.0
   });
-  sirenBeaconMesh = new THREE.Mesh(sirenDomeGeo, sirenDomeMat);
-  sirenBeaconMesh.position.set(0, 0.11, 0);
+  sirenBeaconMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.11, 16), sirenDomeMat);
+  sirenBeaconMesh.position.set(0, 0.088, 0);
   sirenBeaconMesh.userData = { sensorKey: 'siren', name: 'Emergency Strobe Beacon' };
   sirenGroup.add(sirenBeaconMesh);
   interactiveSensors.push(sirenBeaconMesh);
 
-  // Siren Spotlight Glow Point
-  sirenStrobeLight = new THREE.PointLight(0xef4444, 0, 3);
-  sirenStrobeLight.position.set(0, 0.12, 0);
+  sirenStrobeLight = new THREE.PointLight(0xef4444, 0, 3.2);
+  sirenStrobeLight.position.set(0, 0.10, 0);
   sirenGroup.add(sirenStrobeLight);
 
-  // Badge 3D Pin for Siren
-  const badgeSiren = create3DAnnotationBadge('🚨', 'Sirine & Alarm', '#ef4444');
-  badgeSiren.position.set(0, 0.35, 0);
+  const badgeSiren = create3DAnnotationBadge('siren', 'Sirine & Alarm', '#ef4444');
+  badgeSiren.position.set(0, 0.26, 0);
   badgeSiren.userData = { sensorKey: 'siren' };
   sirenGroup.add(badgeSiren);
   sensorSprites.push(badgeSiren);
 
   // ----------------------------------------
-  // 6. REALISTIC JUMPER WIRING HARNESSES (DuPont Cables)
+  // 6. SLEEK INSULATED CABLING HARNESSES (Frame-Routed)
   // ----------------------------------------
-  // Cable 1: MPU-6050 to ESP32 (Rainbow ribbon cable along top acrylic rim)
-  const mpuWire = createWireHarness([
-    new THREE.Vector3(0.05, 2.3, 0.25),
-    new THREE.Vector3(-0.8, 2.78, 0.4),
-    new THREE.Vector3(-2.2, 2.78, 0.1),
-    new THREE.Vector3(-2.75, 2.55, -0.6)
-  ], 0x38bdf8, 0.012);
+  lastMpuAnchor = getMpuAnchorInSlope();
+  mpuWire = createWireHarness(getMpuWireCurvePoints(lastMpuAnchor), 0x1e293b, 0.0055);
   slopeGroup.add(mpuWire);
 
-  // Cable 2: Soil Moisture Sensor to ESP32 (along front glass rim)
+  // Soil cable hugs inner front wall corner up to top flange and along left rail to ESP32
   const soilWire = createWireHarness([
-    new THREE.Vector3(0.85, 1.35, 1.20),
-    new THREE.Vector3(0.4, 1.8, 1.25),
-    new THREE.Vector3(-1.8, 2.78, 1.25),
-    new THREE.Vector3(-2.75, 2.50, -0.6)
-  ], 0x10b981, 0.012);
+    new THREE.Vector3(0.24, 1.32, 1.38),
+    new THREE.Vector3(0.12, 1.65, 1.43),
+    new THREE.Vector3(-1.42, 3.04, 1.43),
+    new THREE.Vector3(-1.52, 3.04, 0.25),
+    new THREE.Vector3(-1.545, 2.15, -0.30)
+  ], 0x1f2937, 0.005);
   slopeGroup.add(soilWire);
 
-  // Cable 3: Rain Sensor to ESP32
+  // Rain cable runs neatly along back-left top rim
   const rainWire = createWireHarness([
-    new THREE.Vector3(-1.25, 2.75, 0.9),
-    new THREE.Vector3(-2.0, 2.78, 0.7),
-    new THREE.Vector3(-2.75, 2.52, -0.6)
-  ], 0xf59e0b, 0.012);
+    new THREE.Vector3(-0.98, 2.86, -0.78),
+    new THREE.Vector3(-1.46, 3.04, -0.78),
+    new THREE.Vector3(-1.52, 2.90, -0.45),
+    new THREE.Vector3(-1.545, 2.18, -0.30)
+  ], 0x334155, 0.005);
   slopeGroup.add(rainWire);
 
-  // Cable 4: ESP32 to Siren / Buzzer
+  // Siren cable runs strictly along top-left rim flange
   const sirenWire = createWireHarness([
-    new THREE.Vector3(-2.75, 2.45, -0.5),
-    new THREE.Vector3(-2.88, 2.78, 0.2),
-    new THREE.Vector3(-2.9, 2.85, 1.2)
-  ], 0xef4444, 0.014);
+    new THREE.Vector3(-1.545, 2.18, -0.28),
+    new THREE.Vector3(-1.52, 3.06, 0.55),
+    new THREE.Vector3(-1.50, 3.12, 1.45)
+  ], 0x450a0a, 0.0055);
   slopeGroup.add(sirenWire);
+
+  // Black nylon cable-clip blocks holding leads neatly to the left rim
+  const clipMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+  [-0.55, 0.15, 0.85].forEach(cz => {
+    const clip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.025, 0.04), clipMat);
+    clip.position.set(-1.50, 3.05, cz);
+    slopeGroup.add(clip);
+  });
 
   // Setup Raycasting for 3D Click Interaction
   setupSensorRaycaster();
+}
+
+function getRaycastTargets() {
+  return [...interactiveSensors, ...sensorSprites.filter(sprite => sprite.visible)];
 }
 
 // Raycaster for Clicking 3D Sensor Models and Pins
@@ -619,14 +704,21 @@ function setupSensorRaycaster() {
   const container = document.getElementById('three-container');
   if (!container) return;
 
+  let pointerDownPos = { x: 0, y: 0 };
+  container.addEventListener('pointerdown', (event) => {
+    pointerDownPos = { x: event.clientX, y: event.clientY };
+  });
+
   container.addEventListener('click', (event) => {
+    const dragDist = Math.hypot(event.clientX - pointerDownPos.x, event.clientY - pointerDownPos.y);
+    if (dragDist > 6) return;
+
     const rect = container.getBoundingClientRect();
     mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
     raycaster.setFromCamera(mouse, camera);
-    const targets = [...interactiveSensors, ...sensorSprites];
-    const intersects = raycaster.intersectObjects(targets, true);
+    const intersects = raycaster.intersectObjects(getRaycastTargets(), true);
 
     if (intersects.length > 0) {
       let hitObj = intersects[0].object;
@@ -639,93 +731,312 @@ function setupSensorRaycaster() {
     }
   });
 
-  // Cursor pointer on hover over sensor
   container.addEventListener('mousemove', (event) => {
     const rect = container.getBoundingClientRect();
     mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(mouse, camera);
-    const intersects = raycaster.intersectObjects([...interactiveSensors, ...sensorSprites], true);
+    const intersects = raycaster.intersectObjects(getRaycastTargets(), true);
     container.style.cursor = intersects.length > 0 ? 'pointer' : 'default';
   });
 }
 
-// Focus Camera on specific sensor and open its details
+// Focus Camera on specific sensor inside/around 30x30x30 cm maket and open its details
 function focusSensor(sensorKey) {
   let targetPos, targetLook;
   if (sensorKey === 'esp32') {
-    targetPos = new THREE.Vector3(-4.8, 3.4, -0.6);
-    targetLook = new THREE.Vector3(-2.75, 2.45, -0.7);
+    targetPos = new THREE.Vector3(-3.15, 2.45, -0.35);
+    targetLook = new THREE.Vector3(-1.545, 2.08, -0.35);
   } else if (sensorKey === 'mpu6050') {
-    targetPos = new THREE.Vector3(1.2, 3.2, 1.8);
-    targetLook = new THREE.Vector3(0.05, 2.2, 0.25);
+    const mpuPos = slidingSoilWedge
+      ? new THREE.Vector3(slidingSoilWedge.position.x + 0.02, slidingSoilWedge.position.y + 0.52, 0.12)
+      : new THREE.Vector3(-0.15, 1.96, 0.12);
+    targetPos = new THREE.Vector3(mpuPos.x + 1.05, mpuPos.y + 0.72, 1.65);
+    targetLook = mpuPos;
   } else if (sensorKey === 'soil') {
-    targetPos = new THREE.Vector3(1.6, 1.6, 3.2);
-    targetLook = new THREE.Vector3(0.85, 1.1, 1.20);
+    targetPos = new THREE.Vector3(0.75, 1.65, 3.15);
+    targetLook = new THREE.Vector3(0.24, 1.18, 1.38);
   } else if (sensorKey === 'rain') {
-    targetPos = new THREE.Vector3(-1.35, 4.2, 2.4);
-    targetLook = new THREE.Vector3(-1.35, 2.7, 0.9);
+    targetPos = new THREE.Vector3(-0.35, 3.70, 0.85);
+    targetLook = new THREE.Vector3(-0.98, 2.86, -0.78);
   } else if (sensorKey === 'siren') {
-    targetPos = new THREE.Vector3(-4.2, 3.8, 2.6);
-    targetLook = new THREE.Vector3(-2.9, 2.85, 1.25);
+    targetPos = new THREE.Vector3(-2.65, 3.75, 2.65);
+    targetLook = new THREE.Vector3(-1.50, 3.13, 1.48);
   }
 
   if (targetPos && targetLook) {
     state.cameraTarget = { pos: targetPos, look: targetLook };
   }
+
+  // Clear preset camera view highlight when focusing on a hardware sensor
+  ['btn-view-iso', 'btn-view-front', 'btn-view-top'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('is-active');
+  });
+
   openSensorDetails(sensorKey);
 }
 
-// Open Detailed Hardware Inspector Card
-function openSensorDetails(sensorKey) {
-  SoundEngine.playESP32Buzzer('click');
-  const modal = document.getElementById('device-modal');
-  if (!modal) return;
+// ==========================================
+// BPBD SITE PROFILES & ADAPTIVE THRESHOLDS
+// ==========================================
+const SOIL_PROFILES = {
+  lempung: {
+    label: 'Lempung / Tanah Liat',
+    shortLabel: 'Lempung',
+    pitchMod: -1.8,
+    moistMod: -7,
+    vibeMod: -0.05,
+    subsoilColor: 0x5a3e2b,
+    wedgeColor: 0x6c4629,
+    desc: 'Mengikat air tinggi; kohesi turun cepat saat jenuh >3 jam (rawan translasi).'
+  },
+  lempung_berpasir: {
+    label: 'Lempung Berpasir',
+    shortLabel: 'Lempung Berpasir',
+    pitchMod: 0,
+    moistMod: 0,
+    vibeMod: 0,
+    subsoilColor: 0x674934,
+    wedgeColor: 0x765031,
+    desc: 'Permeabilitas sedang; retakan awal memicu bidang gelincir translasi.'
+  },
+  rombakan: {
+    label: 'Tanah Gembur / Rombakan',
+    shortLabel: 'Gembur / Rombakan',
+    pitchMod: -2.2,
+    moistMod: -10,
+    vibeMod: -0.08,
+    subsoilColor: 0x73563b,
+    wedgeColor: 0x856342,
+    desc: 'Sangat porous; air hujan >3 jam cepat memicu aliran bahan rombakan (debris flow).'
+  },
+  batuan_lapuk: {
+    label: 'Tebing Batuan Lapuk',
+    shortLabel: 'Batuan Lapuk',
+    pitchMod: -2.5,
+    moistMod: 6,
+    vibeMod: -0.14,
+    subsoilColor: 0x475569,
+    wedgeColor: 0x64748b,
+    desc: 'Tebing curam bermaterial lapuk/retak; sangat sensitif getaran (rawan runtuhan).'
+  }
+};
+
+const SITE_PRESETS = {
+  maket_lab: {
+    locationName: 'Titik Pantau Lereng 01',
+    destanaName: 'Posko Siaga',
+    soilType: 'lempung_berpasir',
+    slopeAngle: 32,
+    cliffHeight: 6,
+    houseDistance: 14,
+    history: 'belum',
+    hasRetainingWall: false,
+    hasDeepVegetation: false
+  },
+  lereng_lempung: {
+    locationName: 'Lereng Tanah Lempung',
+    destanaName: 'Posko Siaga',
+    soilType: 'lempung',
+    slopeAngle: 34,
+    cliffHeight: 8,
+    houseDistance: 12,
+    history: 'sering',
+    hasRetainingWall: false,
+    hasDeepVegetation: true
+  },
+  lereng_curam: {
+    locationName: 'Tebing Rombakan Curam',
+    destanaName: 'Posko Siaga',
+    soilType: 'rombakan',
+    slopeAngle: 42,
+    cliffHeight: 10,
+    houseDistance: 14,
+    history: 'sering',
+    hasRetainingWall: false,
+    hasDeepVegetation: false
+  },
+  dengan_mitigasi: {
+    locationName: 'Zona Lereng + Tanggul',
+    destanaName: 'Posko Siaga',
+    soilType: 'lempung_berpasir',
+    slopeAngle: 26,
+    cliffHeight: 6,
+    houseDistance: 15,
+    history: 'pernah',
+    hasRetainingWall: true,
+    hasDeepVegetation: true
+  }
+};
+
+function computeAdaptiveThresholds(cfg = state.siteConfig) {
+  const soil = SOIL_PROFILES[cfg.soilType] || SOIL_PROFILES.lempung_berpasir;
+  const slopeDelta = (cfg.slopeAngle - 30) * 0.14;
+  const safeDistance = Math.max(2, cfg.cliffHeight * 2);
+  const isWithinDangerZone = cfg.houseDistance < safeDistance;
+
+  let pitchShift = soil.pitchMod - slopeDelta;
+  let moistShift = soil.moistMod;
+  let vibeShift = soil.vibeMod;
+  let riskScore = 25 + Math.max(0, cfg.slopeAngle - 20) * 1.1;
+
+  if (cfg.soilType === 'rombakan' || cfg.soilType === 'batuan_lapuk') riskScore += 18;
+  else if (cfg.soilType === 'lempung') riskScore += 14;
+  else riskScore += 8;
+
+  if (cfg.history === 'sering') {
+    pitchShift -= 2.0;
+    moistShift -= 6;
+    riskScore += 25;
+  } else if (cfg.history === 'pernah') {
+    pitchShift -= 0.9;
+    moistShift -= 3;
+    riskScore += 12;
+  } else {
+    pitchShift += 0.5;
+    moistShift += 2;
+  }
+
+  if (isWithinDangerZone) {
+    pitchShift -= 0.8;
+    moistShift -= 3;
+    riskScore += 20;
+  }
+
+  if (cfg.hasRetainingWall) {
+    pitchShift += 2.2;
+    moistShift += 2;
+    vibeShift += 0.08;
+    riskScore -= 18;
+  }
+
+  if (cfg.hasDeepVegetation) {
+    pitchShift += 1.0;
+    moistShift += 5;
+    vibeShift += 0.03;
+    riskScore -= 12;
+  }
+
+  const critPitch = Number(Math.min(19.0, Math.max(7.5, 15.0 + pitchShift)).toFixed(1));
+  const warnPitch = Number(Math.min(critPitch - 2.2, Math.max(3.5, 6.0 + pitchShift * 0.45)).toFixed(1));
+  const critMoist = Math.round(Math.min(90, Math.max(66, 82 + moistShift)));
+  const warnMoist = Math.round(Math.min(critMoist - 8, Math.max(50, 65 + moistShift)));
+  const critVibration = Number(Math.min(0.85, Math.max(0.35, 0.60 + vibeShift)).toFixed(2));
+
+  let vulnerability = 'RENDAH';
+  if (riskScore >= 65) vulnerability = 'TINGGI';
+  else if (riskScore >= 42) vulnerability = 'SEDANG';
+
+  return {
+    soil,
+    safeDistance,
+    isWithinDangerZone,
+    warnPitch,
+    critPitch,
+    warnMoist,
+    critMoist,
+    critVibration,
+    heavyRainThreshold: 50,
+    rainDurationLimit: 3.0,
+    vulnerability,
+    riskScore: Math.round(Math.min(100, Math.max(10, riskScore)))
+  };
+}
+
+function predictLandslideType(th) {
+  if (state.status === 'AMAN') return 'Stabil (Tidak Aktif)';
+
+  const cfg = state.siteConfig;
+  if (
+    cfg.soilType === 'batuan_lapuk' ||
+    state.vibration >= th.critVibration ||
+    (cfg.slopeAngle >= 40 && state.pitch >= th.critPitch)
+  ) {
+    return 'Longsor Runtuhan';
+  }
+  if (
+    (cfg.soilType === 'rombakan' && state.moisture >= th.warnMoist) ||
+    (state.moisture >= th.critMoist && state.rain >= 70 && state.rainDuration >= 3.0)
+  ) {
+    return 'Aliran Bahan Rombakan';
+  }
+  if (
+    state.rainDuration >= 3.0 ||
+    state.moisture >= th.warnMoist + 4 ||
+    state.pitch >= th.critPitch * 0.85
+  ) {
+    return 'Longsor Translasi';
+  }
+  return 'Longsor Rayapan';
+}
+
+// Build Hardware Inspector Data Snapshot
+function getSensorDetailsData(sensorKey) {
+  const th = computeAdaptiveThresholds();
+  const sirenDesc =
+    state.sirenMode === 'LANDSLIDE_DANGER'
+      ? 'SIRINE LONGSOR AKTIF (EVAKUASI)'
+      : state.sirenMode === 'RAIN_CAUTION'
+        ? 'SIRINE HUJAN ≥3J AKTIF (HATI-HATI)'
+        : state.sirenMode === 'WARNING_BEEP'
+          ? 'BEEP PERINGATAN SENSOR'
+          : 'STANDBY';
 
   const data = {
     esp32: {
       name: 'ESP32 DOIT DevKit V1 (Main Gateway)',
-      loc: 'Bracket Akrilik Sisi Kiri Atas Maket (Terlindung Air)',
+      loc: `Bracket Akrilik • Node: ${state.siteConfig.locationName}`,
       pwr: '5.0V USB Micro-B (AMS1117 3.3V LDO Regulated)',
       gpio: 'GPIO 21 (SDA), GPIO 22 (SCL), GPIO 34 (ADC1), GPIO 2 (LED)',
-      telemetry: `Status: Online (50Hz) • Pitch: ${state.pitch.toFixed(1)}° • IP: 192.168.4.1`,
-      desc: 'Pusat komputasi maket geoteknik: memproses data DMP dari MPU6050, membaca kelembapan kapasitif, serta memicu sirene alarm secara otomatis.'
+      telemetry: `Online (50Hz) • Pitch: ${state.pitch.toFixed(1)}°/${th.critPitch}° • ${state.siteConfig.destanaName}`,
+      desc: 'Pusat komputasi lapangan: mengevaluasi sensor terhadap kalibrasi kondisi tanah setempat serta memicu Sirine Hujan, Sirine Longsor, dan broadcast SMS Posko Siaga.'
     },
     mpu6050: {
       name: 'InvenSense MPU-6050 Inclinometer (GY-521)',
       loc: 'Pasak Tabung Akrilik Tertancap di Bidang Gelincir Tanah',
       pwr: '3.3V VCC via ESP32 Pin 3V3',
       gpio: 'I2C Bus: SDA -> GPIO 21 | SCL -> GPIO 22 | INT -> GPIO 19',
-      telemetry: `Pitch: ${state.pitch.toFixed(1)}° | Roll: ${state.roll.toFixed(1)}° | Getar: ${state.vibration.toFixed(2)}g`,
-      desc: 'Sensor kemiringan 6-DoF dengan Digital Motion Processor (DMP) terkalibrasi untuk mendeteksi rotasi keruntuhan lereng.'
+      telemetry: `Pitch: ${state.pitch.toFixed(1)}° (Kritis >${th.critPitch}°) | Getar: ${state.vibration.toFixed(2)}g`,
+      desc: 'Sensor kemiringan 6-DoF terkalibrasi untuk membedakan rayapan lambat, pergeseran translasi, dan getaran runtuhan.'
     },
     soil: {
       name: 'Capacitive Soil Moisture Sensor v1.2',
-      loc: 'Tertancap di Lapisan Tanah Tengah (Tembus Pandang Akrilik)',
+      loc: `Tertancap di Tanah ${th.soil.shortLabel} (Tembus Pandang Akrilik)`,
       pwr: '3.3V VCC (Anti-Korosi Kapasitif Non-Elektrolisis)',
       gpio: 'Analog Out -> ESP32 ADC1_CH6 (GPIO 34)',
-      telemetry: `Kelembapan (VWC): ${state.moisture}% (Ambang Jenuh: >70%)`,
-      desc: 'Mendeteksi infiltrasi air hujan ke pori-pori tanah tanpa korosi logam berkat lapisan isolasi solder-mask.'
+      telemetry: `VWC: ${state.moisture}% (Waspada >${th.warnMoist}% | Jenuh >${th.critMoist}%)`,
+      desc: 'Mendeteksi infiltrasi air hujan melewati retakan tanah tanpa korosi logam berkat isolasi solder-mask.'
     },
     rain: {
       name: 'Raindrop Sensor Plate & LM393 Comparator',
       loc: 'Penampung Air Atas Maket (Di Bawah Nozzle Semprotan)',
       pwr: '5.0V VCC • Output Dual (Digital DO & Analog AO)',
       gpio: 'Digital Out -> GPIO 4 | Analog Out -> GPIO 35 (ADC1)',
-      telemetry: `Curah Hujan: ${state.rain}% (${state.rain > 0 ? 'Aktif' : 'Off'})`,
-      desc: 'Plat sensor berpola nikel interdigitasi untuk mendeteksi rintik hujan buatan dari manifold semprotan laboratorium.'
+      telemetry: `Hujan: ${state.rain}% • Durasi: ${state.rainDuration.toFixed(1)}j (Batas Sirine: ≥3.0j)`,
+      desc: 'Mendeteksi intensitas & durasi hujan; hujan lebat >= 3 jam memicu Sirine Hujan sebagai aba-aba kewaspadaan.'
     },
     siren: {
-      name: 'Piezo Buzzer & High-Intensity Strobe Beacon',
-      loc: 'Tiang Rangka Sudut Akrilik Depan Kiri Maket',
+      name: 'Dual-Mode Sirene & Piezo Buzzer EWS',
+      loc: `Tiang Rangka Sudut Kiri • Relay ${state.siteConfig.destanaName}`,
       pwr: '5.0V Drive via Transistor NPN / Optocoupler',
-      gpio: 'Control Pin -> ESP32 GPIO 23 (Active High)',
-      telemetry: `Status Alarm: ${state.status === 'BAHAYA' ? 'AKTIF (STROBE ON)' : 'STANDBY'}`,
-      desc: 'Indikator peringatan dini suara melolong keras dan lampu suar strobo merah untuk simulasi evakuasi warga.'
+      gpio: 'Control Pin -> ESP32 GPIO 23 (PWM Dual-Pattern)',
+      telemetry: `Mode: ${sirenDesc}`,
+      desc: 'Memancarkan 2 pola sirine terpisah: nada chime berjeda (Sirine Hujan >=3 jam) dan lolongan sweep cepat (Sirine Longsor Evakuasi).'
     }
   };
 
-  const info = data[sensorKey] || data.esp32;
+  return data[sensorKey] || data.esp32;
+}
+
+// Open Detailed Hardware Inspector Card
+function openSensorDetails(sensorKey = 'esp32') {
+  SoundEngine.playESP32Buzzer('click');
+  const modal = document.getElementById('device-modal');
+  if (!modal) return;
+
+  state.activeSensorKey = sensorKey;
+  const info = getSensorDetailsData(sensorKey);
   document.getElementById('modal-sensor-title').textContent = info.name;
   document.getElementById('modal-sensor-loc').textContent = info.loc;
   document.getElementById('modal-sensor-pwr').textContent = info.pwr;
@@ -738,104 +1049,221 @@ function openSensorDetails(sensorKey) {
 
 /**
  * Sistem Telemetri & Deteksi Dini Longsor (Digital Twin 3D Maket Akrilik HD)
- * Laboratorium Geoteknik & IoT ESP32 - BPBD Purbalingga
- *
- * Model: Maket Uji Lereng Flume Akrilik Transparan (Acrylic Aquarium Apparatus)
- * Dimensi: 60 x 30 x 40 cm (Skala Maket Geoteknik Uji Laboratorium)
+ * Laboratorium Geoteknik & IoT ESP32
  */
 
 // Global State
 const state = {
   pitch: 2.1,
   roll: 0.8,
+  basePitch: 2.1,
+  baseRoll: 0.8,
   moisture: 32,
   rain: 0,
+  rainDuration: 0.0,
   vibration: 0.03,
   status: 'AMAN',
+  sirenMode: 'NONE', // 'NONE' | 'WARNING_BEEP' | 'RAIN_CAUTION' | 'LANDSLIDE_DANGER'
+  landslideType: 'Stabil (Tidak Aktif)',
   leadTimeSeconds: 0,
   isBuzzerActive: true,
   autoLoop: false,
   autoLoopTimer: null,
   wireframe: false,
   acrylicMode: 0, // 0: HD Realistic, 1: X-Ray Subtle, 2: Hidden (Soil Only)
-  audioCtx: null,
-  cameraTarget: null
+  activeSensorKey: 'esp32',
+  cameraTarget: null,
+  siteConfig: { ...SITE_PRESETS.maket_lab }
 };
 
 // ==========================================
 // PROCEDURAL HD TEXTURE GENERATORS
 // ==========================================
 
-// Granular Soil, Bedrock & Clay Procedural Textures
-function createGranularTexture(type, baseColorHex, speckleColors, noiseIntensity) {
+// Deterministic PRNG for consistent procedural soil textures & height maps
+function createSeededRandom(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Granular Soil, Bedrock & Clay Procedural Albedo + Bump Textures
+function createSoilTextureSet(type, baseColorHex, noiseIntensity, seed = 1337) {
+  const size = 512;
+  const rng = createSeededRandom(seed);
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d');
 
-  ctx.fillStyle = baseColorHex;
-  ctx.fillRect(0, 0, 512, 512);
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = size;
+  bumpCanvas.height = size;
+  const bCtx = bumpCanvas.getContext('2d');
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, size, size);
 
-  // Strata layering for clay / subsoil
+  ctx.fillStyle = baseColorHex;
+  ctx.fillRect(0, 0, size, size);
+
+  // Stratified sedimentary bedding & moisture veins for clay / subsoil
   if (type === 'clay') {
-    for (let y = 0; y < 512; y += 4) {
-      const alpha = 0.06 + Math.sin(y * 0.04) * 0.04 + (Math.random() - 0.5) * 0.02;
-      ctx.fillStyle = (y % 8 === 0) ? `rgba(90, 50, 30, ${alpha})` : `rgba(140, 85, 55, ${alpha})`;
-      ctx.fillRect(0, y, 512, 4);
+    for (let y = 0; y < size; y += 3) {
+      const wave = Math.sin(y * 0.045) * 0.5 + 0.5;
+      const alpha = 0.05 + wave * 0.06 + (rng() - 0.5) * 0.025;
+      ctx.fillStyle = (y % 6 === 0) ? `rgba(74, 42, 24, ${alpha})` : `rgba(148, 94, 58, ${alpha})`;
+      ctx.fillRect(0, y, size, 3);
+      const bVal = Math.round(115 + wave * 28);
+      bCtx.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
+      bCtx.fillRect(0, y, size, 3);
     }
   }
 
-  // Gravel / Aggregate for bedrock drainage layer
+  // Organic fibrous rootlets & humus clods
+  if (type === 'humus' || type === 'turf') {
+    for (let i = 0; i < 220; i++) {
+      const rx = rng() * size;
+      const ry = rng() * size;
+      const len = 10 + rng() * 24;
+      const ang = (rng() - 0.5) * 1.4;
+      ctx.strokeStyle = type === 'turf'
+        ? (rng() > 0.45 ? 'rgba(34, 197, 94, 0.24)' : 'rgba(20, 83, 45, 0.35)')
+        : 'rgba(38, 22, 12, 0.32)';
+      ctx.lineWidth = 1.2 + rng() * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx + Math.cos(ang) * len, ry + Math.sin(ang) * len);
+      ctx.stroke();
+
+      bCtx.strokeStyle = rng() > 0.5 ? 'rgba(210,210,210,0.28)' : 'rgba(60,60,60,0.28)';
+      bCtx.lineWidth = ctx.lineWidth;
+      bCtx.beginPath();
+      bCtx.moveTo(rx, ry);
+      bCtx.lineTo(rx + Math.cos(ang) * len, ry + Math.sin(ang) * len);
+      bCtx.stroke();
+    }
+  }
+
+  // Angular aggregate pebbles for bottom drainage / bedrock filter bed
   if (type === 'bedrock') {
-    for (let i = 0; i < 400; i++) {
-      const rx = Math.random() * 512;
-      const ry = Math.random() * 512;
-      const rad = 2 + Math.random() * 6;
-      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(51, 65, 85, 0.4)' : 'rgba(30, 41, 59, 0.5)';
+    for (let i = 0; i < 420; i++) {
+      const rx = rng() * size;
+      const ry = rng() * size;
+      const rad = 2.5 + rng() * 6.5;
+      const shade = rng();
+      ctx.fillStyle = shade > 0.6
+        ? 'rgba(100, 116, 139, 0.48)'
+        : shade > 0.28 ? 'rgba(51, 65, 85, 0.55)' : 'rgba(15, 23, 42, 0.6)';
       ctx.beginPath();
       ctx.arc(rx, ry, rad, 0, Math.PI * 2);
       ctx.fill();
+
+      const bVal = Math.round(145 + shade * 85);
+      bCtx.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
+      bCtx.beginPath();
+      bCtx.arc(rx, ry, rad * 0.9, 0, Math.PI * 2);
+      bCtx.fill();
     }
   }
 
-  // Organic speckling and earth grains
-  const imgData = ctx.getImageData(0, 0, 512, 512);
+  // Fine mineral grain across both albedo & bump
+  const imgData = ctx.getImageData(0, 0, size, size);
+  const bData = bCtx.getImageData(0, 0, size, size);
   const data = imgData.data;
+  const bPixels = bData.data;
   for (let i = 0; i < data.length; i += 4) {
-    const n = (Math.random() - 0.5) * noiseIntensity;
+    const n = (rng() - 0.5) * noiseIntensity;
     data[i] = Math.min(255, Math.max(0, data[i] + n));
-    data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + n * 0.8));
-    data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + n * 0.6));
+    data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + n * 0.85));
+    data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + n * 0.7));
+    const bn = Math.min(255, Math.max(0, bPixels[i] + n * 1.15));
+    bPixels[i] = bPixels[i + 1] = bPixels[i + 2] = bn;
   }
   ctx.putImageData(imgData, 0, 0);
+  bCtx.putImageData(bData, 0, 0);
 
+  const map = new THREE.CanvasTexture(canvas);
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(2, 2);
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(2, 2);
+
+  return { map, bumpMap };
+}
+
+function createGranularTexture(type, baseColorHex, speckleColors, noiseIntensity) {
+  return createSoilTextureSet(type, baseColorHex, noiseIntensity).map;
+}
+
+// Workbench Front Calibration Ruler Strip (0 - 30 cm)
+function createBenchScaleTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, 768, 64);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(2, 2, 764, 60);
+
+  ctx.fillStyle = '#bae6fd';
+  ctx.font = 'bold 14px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  for (let cm = 0; cm <= 30; cm += 1) {
+    const x = 34 + (cm / 30) * (768 - 68);
+    const isMajor = cm % 5 === 0;
+    ctx.strokeStyle = isMajor ? '#38bdf8' : 'rgba(148, 163, 184, 0.55)';
+    ctx.lineWidth = isMajor ? 2 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x, 4);
+    ctx.lineTo(x, isMajor ? 24 : 14);
+    ctx.stroke();
+    if (isMajor) {
+      ctx.fillText(`${cm}`, x, 46);
+    }
+  }
+  ctx.textAlign = 'right';
+  ctx.font = '11px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('CM', 756, 46);
   const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 2);
+  tex.needsUpdate = true;
   return tex;
 }
 
-// Laser-Etched Measurement Grid Texture for Transparent Acrylic Front Wall
+// Laser-Etched Square Measurement Grid Texture for 30x30x30 cm Acrylic Cube
 function createAcrylicGridTexture() {
+  const size = 768;
+  const pad = 42;
+  const inner = size - pad * 2;
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 512;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d');
 
-  ctx.clearRect(0, 0, 1024, 512);
+  ctx.clearRect(0, 0, size, size);
 
   // Outer technical border
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.62)';
   ctx.lineWidth = 2;
-  ctx.strokeRect(16, 16, 1024 - 32, 512 - 32);
+  ctx.strokeRect(14, 14, size - 28, size - 28);
 
   // Corner crosshair registration marks
   const corners = [
-    [16, 16], [1024 - 16, 16],
-    [16, 512 - 16], [1024 - 16, 512 - 16]
+    [14, 14], [size - 14, 14],
+    [14, size - 14], [size - 14, size - 14]
   ];
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
   ctx.lineWidth = 1.5;
   corners.forEach(([cx, cy]) => {
     ctx.beginPath();
@@ -844,130 +1272,72 @@ function createAcrylicGridTexture() {
     ctx.stroke();
   });
 
-  // Cross-section engineering grid lines (5cm x 5cm equivalent)
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+  // 5 cm x 5 cm geotechnical engineering grid across 30 x 30 cm face
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.18)';
   ctx.lineWidth = 1;
-  ctx.setLineDash([3, 4]);
-
-  // Vertical grid lines
-  for (let x = 64; x < 1000; x += 64) {
+  ctx.setLineDash([4, 5]);
+  for (let cm = 5; cm < 30; cm += 5) {
+    const pos = pad + (cm / 30) * inner;
     ctx.beginPath();
-    ctx.moveTo(x, 24);
-    ctx.lineTo(x, 512 - 24);
+    ctx.moveTo(pos, pad);
+    ctx.lineTo(pos, size - pad);
     ctx.stroke();
-  }
 
-  // Horizontal grid lines
-  for (let y = 48; y < 500; y += 48) {
     ctx.beginPath();
-    ctx.moveTo(24, y);
-    ctx.lineTo(1024 - 24, y);
+    ctx.moveTo(pad, pos);
+    ctx.lineTo(size - pad, pos);
     ctx.stroke();
   }
   ctx.setLineDash([]);
 
-  // Centimeter measurement scales on left and right borders
-  ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
-  ctx.font = '10px "JetBrains Mono", monospace';
+  // Height scale (0 to 30 cm) along left edge
+  ctx.fillStyle = 'rgba(224, 242, 254, 0.9)';
+  ctx.font = '12px "JetBrains Mono", monospace';
   ctx.textAlign = 'left';
-
-  // Height scale (0 to 40 cm) along left edge
-  for (let h = 0; h <= 40; h += 5) {
-    const yPos = 512 - 40 - (h / 40) * (512 - 80);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
-    ctx.lineWidth = (h % 10 === 0) ? 2 : 1;
+  for (let h = 0; h <= 30; h += 5) {
+    const yPos = size - pad - (h / 30) * inner;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+    ctx.lineWidth = (h % 10 === 0) ? 2 : 1.2;
     ctx.beginPath();
-    ctx.moveTo(16, yPos);
+    ctx.moveTo(14, yPos);
     ctx.lineTo(h % 10 === 0 ? 32 : 24, yPos);
     ctx.stroke();
-
     if (h % 10 === 0) {
-      ctx.fillText(`${h}cm`, 36, yPos + 3);
+      ctx.fillText(`${h}cm`, 36, yPos + 4);
     }
   }
 
-  // Length scale (0 to 60 cm) along bottom edge
+  // Length scale (0 to 30 cm) along bottom edge
   ctx.textAlign = 'center';
-  for (let l = 0; l <= 60; l += 10) {
-    const xPos = 40 + (l / 60) * (1024 - 80);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
-    ctx.lineWidth = 2;
+  for (let l = 0; l <= 30; l += 5) {
+    const xPos = pad + (l / 30) * inner;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+    ctx.lineWidth = (l % 10 === 0) ? 2 : 1.2;
     ctx.beginPath();
-    ctx.moveTo(xPos, 512 - 16);
-    ctx.lineTo(xPos, 512 - 28);
+    ctx.moveTo(xPos, size - 14);
+    ctx.lineTo(xPos, size - (l % 10 === 0 ? 30 : 22));
     ctx.stroke();
-    ctx.fillText(`${l}cm`, xPos, 512 - 32);
+    if (l % 10 === 0) {
+      ctx.fillText(`${l}cm`, xPos, size - 34);
+    }
   }
 
-  // Technical laboratory branding etched at top
+  // Technical laboratory etching header
   ctx.textAlign = 'left';
-  ctx.font = 'bold 11px "JetBrains Mono", monospace';
-  ctx.fillStyle = 'rgba(56, 189, 248, 0.9)';
-  ctx.fillText('BPBD PURBALINGGA | FLUME AKRILIK OPTIS 5MM', 48, 38);
-
-  ctx.font = '9px "JetBrains Mono", monospace';
-  ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
-  ctx.fillText('MAKET GEOTEKNIK DETEKSI LONGSOR & INFILTRASI AIR • REFRAKSI PMMA n=1.49', 48, 52);
-
-  // Critical Shear Monitoring Zone Bracket
-  ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([4, 3]);
-  ctx.strokeRect(260, 110, 280, 220);
-  ctx.setLineDash([]);
-  ctx.fillStyle = 'rgba(244, 63, 94, 0.75)';
-  ctx.font = '9px "JetBrains Mono", monospace';
-  ctx.fillText('[ ZONA KRITIS BIDANG GELINCIR ]', 270, 128);
+  ctx.font = 'bold 12px "JetBrains Mono", monospace';
+  ctx.fillStyle = 'rgba(125, 211, 252, 0.88)';
+  ctx.fillText('MAKET AKRILIK 30x30x30 CM • SKALA 1:10', 36, 34);
 
   // Water drainage mark at bottom right
-  ctx.fillStyle = 'rgba(56, 189, 248, 0.7)';
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.78)';
+  ctx.font = '10px "JetBrains Mono", monospace';
   ctx.textAlign = 'right';
-  ctx.fillText('DRAINASE & REMBESAN AIR →', 1024 - 40, 512 - 40);
+  ctx.fillText('OUTLET DRAINASE ->', size - 32, size - 36);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.needsUpdate = true;
   return texture;
 }
-
-// Procedural Circuit Board Texture for ESP32 & Moisture Sensor
-function createPCBTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#0f3820'; // FR4 Green PCB
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Copper traces
-  ctx.strokeStyle = '#eab308';
-  ctx.lineWidth = 2;
-  for (let i = 20; i < 240; i += 24) {
-    ctx.beginPath();
-    ctx.moveTo(20, i);
-    ctx.lineTo(80, i);
-    ctx.lineTo(120, i + 12);
-    ctx.lineTo(236, i + 12);
-    ctx.stroke();
-  }
-
-  // Microcontroller chip (ESP32)
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(80, 80, 96, 96);
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = 'bold 9px monospace';
-  ctx.fillText('ESP-WROOM-32', 88, 128);
-
-  // Gold connector pins
-  ctx.fillStyle = '#fbbf24';
-  for (let y = 40; y < 220; y += 14) {
-    ctx.fillRect(24, y, 10, 6);
-    ctx.fillRect(222, y, 10, 6);
-  }
-
-  return new THREE.CanvasTexture(canvas);
-}
-
 
 // ==========================================
 // HIGH-FIDELITY WEB AUDIO SOUND ENGINE
@@ -990,15 +1360,9 @@ const SoundEngine = {
   rainGain: null,
   dropletTimer: null,
 
-  rumbleSource: null,
-  rumbleFilter: null,
-  rumbleSubOsc: null,
-  rumbleLFO: null,
-  rumbleGain: null,
-  rumbleTimer: null,
-
   sirenOsc: null,
   sirenLFO: null,
+  sirenFilter: null,
   sirenGain: null,
   sirenTimer: null,
 
@@ -1123,14 +1487,26 @@ const SoundEngine = {
       clearTimeout(this.dropletTimer);
       this.dropletTimer = null;
     }
-    if (this.rainGain && this.ctx) {
-      this.rainGain.gain.linearRampToValueAtTime(0.001, this.ctx.currentTime + 0.2);
+    // Detach active references immediately so restarting rain within the fade-out window never gets killed by this timeout
+    const src = this.rainSource;
+    const filter = this.rainFilter;
+    const gain = this.rainGain;
+    this.rainSource = null;
+    this.rainFilter = null;
+    this.rainGain = null;
+
+    if (gain && this.ctx) {
+      try {
+        const now = this.ctx.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.linearRampToValueAtTime(0.0001, now + 0.18);
+      } catch (e) {}
       setTimeout(() => {
-        if (this.rainSource) {
-          try { this.rainSource.stop(); this.rainSource.disconnect(); } catch (e) {}
-          this.rainSource = null;
-        }
-      }, 250);
+        try { if (src) { src.stop(); src.disconnect(); } } catch (e) {}
+        try { if (filter) filter.disconnect(); } catch (e) {}
+        try { if (gain) gain.disconnect(); } catch (e) {}
+      }, 210);
     }
   },
 
@@ -1168,12 +1544,13 @@ const SoundEngine = {
       subOsc.frequency.setValueAtTime(42, now);
       subOsc.frequency.exponentialRampToValueAtTime(32, now + duration);
 
-      // Tremolo LFO for rolling ground movement
+      // Tremolo LFO modulating rumbleGain amplitude for rolling ground movement
       const lfo = this.ctx.createOscillator();
       lfo.frequency.setValueAtTime(4.5, now);
       const lfoGain = this.ctx.createGain();
-      lfoGain.gain.setValueAtTime(0.12 * intensity, now);
-      lfo.connect(lfoGain.gain);
+      lfoGain.gain.setValueAtTime(0.08 * intensity, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(rumbleGain.gain);
 
       rumbleNoise.connect(rumbleFilter);
       rumbleFilter.connect(rumbleGain);
@@ -1182,8 +1559,10 @@ const SoundEngine = {
 
       rumbleNoise.start(now);
       subOsc.start(now);
+      lfo.start(now);
       rumbleNoise.stop(now + duration);
       subOsc.stop(now + duration);
+      lfo.stop(now + duration);
 
       // Soil snapping / tension cracking sound
       this.triggerSoilCrackSnap(now + 0.15);
@@ -1224,9 +1603,15 @@ const SoundEngine = {
   },
 
   // ----------------------------------------
-  // 3. SUARA SIRENE ALARM DARURAT (Emergency Alarm)
+  // 3. DUAL-MODE SIRENE (SIRINE HUJAN >= 3 JAM vs SIRINE LONGSOR)
   // ----------------------------------------
-  updateSiren(status) {
+  previewTimer: null,
+
+  updateSiren(sirenMode = state.sirenMode) {
+    if (this.previewTimer) {
+      clearTimeout(this.previewTimer);
+      this.previewTimer = null;
+    }
     if (this.isMuted) {
       this.stopSiren();
       return;
@@ -1234,15 +1619,42 @@ const SoundEngine = {
     this.resume();
     if (!this.ctx) return;
 
-    if (status === 'BAHAYA') {
+    if (sirenMode === 'LANDSLIDE_DANGER') {
       this.startEvacuationSiren();
-    } else if (status === 'WASPADA') {
+    } else if (sirenMode === 'RAIN_CAUTION') {
+      this.startRainCautionSiren();
+    } else if (sirenMode === 'WARNING_BEEP') {
       this.startWarningBeeps();
     } else {
       this.stopSiren();
     }
   },
 
+  previewSiren(sirenMode) {
+    if (this.isMuted) {
+      this.toggleMute();
+      syncSoundButtonUI(true);
+    }
+    this.resume();
+    if (!this.ctx) return;
+    if (this.previewTimer) {
+      clearTimeout(this.previewTimer);
+      this.previewTimer = null;
+    }
+
+    if (sirenMode === 'RAIN_CAUTION') {
+      this.startRainCautionSiren();
+    } else {
+      this.startEvacuationSiren();
+    }
+
+    this.previewTimer = setTimeout(() => {
+      this.previewTimer = null;
+      this.updateSiren(state.sirenMode);
+    }, 3200);
+  },
+
+  // Sirine Longsor: Lolongan sweep frekuensi tinggi agresif (Evakuasi Darurat)
   startEvacuationSiren() {
     this.stopSiren();
     if (!this.ctx || this.isMuted) return;
@@ -1254,28 +1666,28 @@ const SoundEngine = {
 
       this.sirenOsc.type = 'sawtooth';
 
-      // Wailing siren frequency modulation (750Hz to 1100Hz every 0.5s)
+      // Rapid emergency sweep (720Hz to 1240Hz)
       this.sirenLFO = this.ctx.createOscillator();
       this.sirenLFO.type = 'triangle';
-      this.sirenLFO.frequency.setValueAtTime(1.8, now); // Wailing speed
+      this.sirenLFO.frequency.setValueAtTime(2.3, now);
 
       const lfoDepth = this.ctx.createGain();
-      lfoDepth.gain.setValueAtTime(180, now);
-      this.sirenOsc.frequency.setValueAtTime(880, now);
+      lfoDepth.gain.setValueAtTime(260, now);
+      this.sirenOsc.frequency.setValueAtTime(980, now);
 
       this.sirenLFO.connect(lfoDepth);
       lfoDepth.connect(this.sirenOsc.frequency);
 
       this.sirenGain.gain.setValueAtTime(0.01, now);
-      this.sirenGain.gain.linearRampToValueAtTime(0.12, now + 0.2);
+      this.sirenGain.gain.linearRampToValueAtTime(0.13, now + 0.18);
 
       // Lowpass filter to soften harshness
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(2400, now);
+      this.sirenFilter = this.ctx.createBiquadFilter();
+      this.sirenFilter.type = 'lowpass';
+      this.sirenFilter.frequency.setValueAtTime(2600, now);
 
-      this.sirenOsc.connect(filter);
-      filter.connect(this.sirenGain);
+      this.sirenOsc.connect(this.sirenFilter);
+      this.sirenFilter.connect(this.sirenGain);
       this.sirenGain.connect(this.ctx.destination);
 
       this.sirenOsc.start();
@@ -1285,13 +1697,65 @@ const SoundEngine = {
     }
   },
 
+  // Sirine Hujan (>= 3 Jam): Chime/horn 2-nada lembut berirama (Aba-aba Hati-Hati)
+  playRainCautionHorn() {
+    if (!this.ctx || this.isMuted) return;
+    try {
+      const now = this.ctx.currentTime;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1500, now);
+      filter.connect(this.ctx.destination);
+
+      // Nada 1 (523Hz C5 - tenang) -> Nada 2 (659Hz E5 - aba-aba siaga)
+      const notes = [
+        { freq: 523.25, start: 0, dur: 0.42 },
+        { freq: 659.25, start: 0.48, dur: 0.56 }
+      ];
+
+      notes.forEach(({ freq, start, dur }) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + start);
+
+        gain.gain.setValueAtTime(0.001, now + start);
+        gain.gain.linearRampToValueAtTime(0.14, now + start + 0.06);
+        gain.gain.setValueAtTime(0.14, now + start + dur - 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + start + dur);
+
+        osc.connect(gain);
+        gain.connect(filter);
+        osc.start(now + start);
+        osc.stop(now + start + dur + 0.02);
+      });
+    } catch (e) {
+      console.warn('Rain caution siren error:', e);
+    }
+  },
+
+  startRainCautionSiren() {
+    this.stopSiren();
+    if (!this.ctx || this.isMuted) return;
+
+    this.playRainCautionHorn();
+    this.sirenTimer = setInterval(() => {
+      if (this.isMuted) {
+        clearInterval(this.sirenTimer);
+        this.sirenTimer = null;
+        return;
+      }
+      this.playRainCautionHorn();
+    }, 2400);
+  },
+
   startWarningBeeps() {
     this.stopSiren();
     if (!this.ctx || this.isMuted) return;
 
     // Periodic dual warning beep every 1.8 seconds
     const playWarningBeep = () => {
-      if (state.status !== 'WASPADA' || this.isMuted) {
+      if (state.sirenMode !== 'WARNING_BEEP' || this.isMuted) {
         clearInterval(this.sirenTimer);
         this.sirenTimer = null;
         return;
@@ -1308,17 +1772,28 @@ const SoundEngine = {
       clearInterval(this.sirenTimer);
       this.sirenTimer = null;
     }
-    if (this.sirenGain && this.ctx) {
-      this.sirenGain.gain.linearRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
+    // Detach active references immediately so starting a new siren right after stopping never cancels the new one
+    const osc = this.sirenOsc;
+    const lfo = this.sirenLFO;
+    const filter = this.sirenFilter;
+    const gain = this.sirenGain;
+    this.sirenOsc = null;
+    this.sirenLFO = null;
+    this.sirenFilter = null;
+    this.sirenGain = null;
+
+    if (gain && this.ctx) {
+      try {
+        const now = this.ctx.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.linearRampToValueAtTime(0.0001, now + 0.15);
+      } catch (e) {}
       setTimeout(() => {
-        if (this.sirenOsc) {
-          try { this.sirenOsc.stop(); this.sirenOsc.disconnect(); } catch (e) {}
-          this.sirenOsc = null;
-        }
-        if (this.sirenLFO) {
-          try { this.sirenLFO.stop(); this.sirenLFO.disconnect(); } catch (e) {}
-          this.sirenLFO = null;
-        }
+        try { if (osc) { osc.stop(); osc.disconnect(); } } catch (e) {}
+        try { if (lfo) { lfo.stop(); lfo.disconnect(); } } catch (e) {}
+        try { if (filter) filter.disconnect(); } catch (e) {}
+        try { if (gain) gain.disconnect(); } catch (e) {}
       }, 180);
     }
   },
@@ -1401,7 +1876,7 @@ const SoundEngine = {
     } else {
       this.resume();
       if (state.rain > 0) this.updateRain(state.rain);
-      this.updateSiren(state.status);
+      this.updateSiren(state.sirenMode);
     }
     return !this.isMuted;
   }
@@ -1409,17 +1884,65 @@ const SoundEngine = {
 
 
 // ==========================================
-// 1. THREE.JS ULTRA-HD ACRYLIC FLUME SCENE
+// 1. THREE.JS ULTRA-HD 30x30x30 CM ACRYLIC MAKET
 // ==========================================
+// Skala 1:10 -> 1 unit Three.js = 10 cm (Akuarium Akrilik 30 x 30 x 30 cm, tebal 5 mm)
+const MAKET_SIZE = 3.0;
+const HALF_TANK = MAKET_SIZE / 2;       // 1.50
+const WALL_THICK = 0.05;                // 5 mm
+const INNER_HALF = HALF_TANK - WALL_THICK - 0.005; // 1.445
+const TANK_BASE_Y = 0.08;
+const TANK_TOP_Y = TANK_BASE_Y + MAKET_SIZE; // 3.08
+const WEDGE_REST = { x: -0.17, y: 1.44 };
+
 let scene, camera, renderer, controls;
-let slopeGroup, slidingSoilWedge, bedrockMesh, subsoilMesh;
-let sensorStakeMesh, sensorLedMesh;
-let rainParticles, rainGeometry;
+let slopeGroup, slidingSoilWedge, bedrockMesh, subsoilMesh, turfMesh;
+let retainingWallGroup, vegetationGroup, slopeVegetationGroup;
+let sensorLedMesh;
+let rainParticles, rainGeometry, beakerWaterMesh;
 let rainMistCones = [];
+let debrisClods = [];
 let failureTensionCrack;
 let acrylicTankGroup, acrylicMaterials = [];
 let groundwaterMesh;
 let piezometerFluid;
+
+// Procedural Studio IBL Environment Reflection Map (safe in headless VM & WebGL)
+function createStudioEnvironment() {
+  if (!renderer || !THREE.PMREMGenerator || typeof renderer.getContext !== 'function') return;
+  try {
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    pmremGenerator.compileEquirectangularShader();
+
+    const envCanvas = document.createElement('canvas');
+    envCanvas.width = 256;
+    envCanvas.height = 128;
+    const ctx = envCanvas.getContext('2d');
+
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(0, 0, 256, 128);
+
+    // Overhead laboratory luminaire strip + cyan cool laboratory rim reflections
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(48, 10, 160, 18);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(16, 36, 56, 14);
+    ctx.fillStyle = '#93c5fd';
+    ctx.fillRect(184, 34, 56, 14);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 72, 256, 56);
+
+    const eqTex = new THREE.CanvasTexture(envCanvas);
+    eqTex.mapping = THREE.EquirectangularReflectionMapping;
+    if (THREE.sRGBEncoding) eqTex.encoding = THREE.sRGBEncoding;
+    const envRT = pmremGenerator.fromEquirectangular(eqTex);
+    scene.environment = envRT.texture;
+    eqTex.dispose();
+    pmremGenerator.dispose();
+  } catch (err) {
+    // Abaikan di lingkungan tanpa WebGL PMREM penuh
+  }
+}
 
 function initThreeJS() {
   const container = document.getElementById('three-container');
@@ -1432,7 +1955,7 @@ function initThreeJS() {
   scene.background = new THREE.Color(0x0a0d14);
 
   camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-  camera.position.set(7.5, 4.8, 7.5);
+  camera.position.set(4.15, 2.75, 4.95);
 
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setSize(width, height);
@@ -1440,27 +1963,34 @@ function initThreeJS() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  // HD Color Management & ACES Tone Mapping
+  // HD Color Management & ACES Tone Mapping (natural earth contrast)
   if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
   if (THREE.ACESFilmicToneMapping) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 0.98;
   }
   container.appendChild(renderer.domElement);
+
+  createStudioEnvironment();
 
   controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
+  controls.minDistance = 2.4;
+  controls.maxDistance = 12.0;
   controls.maxPolarAngle = Math.PI / 2 + 0.02;
-  controls.target.set(0, 1.2, 0);
+  controls.target.set(0.05, 1.42, 0);
+  controls.addEventListener('start', () => {
+    state.cameraTarget = null;
+  });
 
   // Studio Lighting for Acrylic Glass & Soil Textures
   setupHDLighting();
 
-  // Laboratory Bench Table Floor
+  // Laboratory Bench Table Floor + Scale Strip + Runoff Catch Beaker
   buildLaboratoryWorkbench();
 
-  // Build the Realistic Slope Model with Acrylic Aquarium Enclosure
+  // Build the Realistic Slope Model with 30x30x30 cm Acrylic Aquarium Enclosure
   buildRealisticSlope();
 
   // Build Rain & Mist Spray System
@@ -1474,222 +2004,683 @@ function initThreeJS() {
 }
 
 function setupHDLighting() {
-  // Soft cool laboratory ambient light
-  const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.75);
+  const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.44);
   scene.add(ambientLight);
 
-  // Key directional light (Overhead laboratory luminaire casting soft shadows)
-  const mainLight = new THREE.DirectionalLight(0xffffff, 1.35);
-  mainLight.position.set(6, 12, 7);
+  const mainLight = new THREE.DirectionalLight(0xfff7ed, 1.55);
+  mainLight.position.set(4.8, 9.5, 5.8);
   mainLight.castShadow = true;
   mainLight.shadow.mapSize.width = 2048;
   mainLight.shadow.mapSize.height = 2048;
   mainLight.shadow.camera.near = 0.5;
-  mainLight.shadow.camera.far = 25;
-  mainLight.shadow.camera.left = -6;
-  mainLight.shadow.camera.right = 6;
-  mainLight.shadow.camera.top = 6;
-  mainLight.shadow.camera.bottom = -6;
+  mainLight.shadow.camera.far = 22;
+  mainLight.shadow.camera.left = -4;
+  mainLight.shadow.camera.right = 4;
+  mainLight.shadow.camera.top = 4;
+  mainLight.shadow.camera.bottom = -4;
   mainLight.shadow.bias = -0.0004;
   scene.add(mainLight);
 
-  // Fill light (Cool cyan lab bounce)
-  const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
-  fillLight.position.set(-6, 4, -4);
+  const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.34);
+  fillLight.position.set(-5.0, 3.8, -3.5);
   scene.add(fillLight);
 
-  // Specular rim light (Produces crisp, glossy highlights on acrylic glass edges)
-  const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
-  rimLight.position.set(0, 4, -7);
+  const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.52);
+  rimLight.position.set(0, 4.0, -5.8);
   scene.add(rimLight);
 
-  // Internal flume inspection spotlight (Simulates overhead LED inspection rail)
-  const tankSpot = new THREE.SpotLight(0xe0f2fe, 1.1, 14, Math.PI / 4, 0.35, 1.2);
-  tankSpot.position.set(0, 4.5, 0);
-  tankSpot.target.position.set(0, 1.0, 0);
+  const tankSpot = new THREE.SpotLight(0xfef3c7, 0.75, 12, Math.PI / 4, 0.4, 1.2);
+  tankSpot.position.set(0.5, 4.8, 1.2);
+  tankSpot.target.position.set(0, 1.3, 0);
   scene.add(tankSpot);
   scene.add(tankSpot.target);
 }
 
 function buildLaboratoryWorkbench() {
-  // Heavy-duty composite laboratory test table beneath the aquarium
-  const benchGeo = new THREE.BoxGeometry(7.4, 0.25, 3.8);
+  // Composite dark epoxy lab bench proportioned around the 30x30x30 cm cube
+  const benchGeo = new THREE.BoxGeometry(4.9, 0.18, 4.2);
   const benchMat = new THREE.MeshStandardMaterial({
-    color: 0x141824,
-    metalness: 0.25,
-    roughness: 0.7
+    color: 0x0e131d,
+    metalness: 0.18,
+    roughness: 0.78
   });
   const bench = new THREE.Mesh(benchGeo, benchMat);
-  bench.position.set(0, -0.125, 0);
+  bench.position.set(0, -0.09, 0);
   bench.receiveShadow = true;
   scene.add(bench);
 
+  const benchEdges = new THREE.EdgesGeometry(benchGeo);
+  const benchTrim = new THREE.LineSegments(benchEdges, new THREE.LineBasicMaterial({ color: 0x1e293b }));
+  benchTrim.position.set(0, -0.09, 0);
+  scene.add(benchTrim);
+
+  // Calibrated 0-30 cm aluminum ruler strip laid flush in front of the acrylic tank
+  const rulerGeo = new THREE.BoxGeometry(MAKET_SIZE, 0.004, 0.14);
+  const rulerMat = new THREE.MeshStandardMaterial({
+    map: createBenchScaleTexture(),
+    roughness: 0.42,
+    metalness: 0.35
+  });
+  const ruler = new THREE.Mesh(rulerGeo, rulerMat);
+  ruler.position.set(0, 0.002, 1.72);
+  ruler.receiveShadow = true;
+  scene.add(ruler);
+
+  // Crystal-clear slim catch cup on right side of workbench (zero milky r128 transmission)
+  const beakerGroup = new THREE.Group();
+  beakerGroup.position.set(1.96, 0, 0.55);
+  const beakerGlass = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.16, 0.36, 24, 1, true),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xdbeafe,
+      transparent: true,
+      opacity: 0.16,
+      roughness: 0.05,
+      clearcoat: 1.0,
+      side: THREE.FrontSide,
+      depthWrite: false
+    })
+  );
+  beakerGlass.position.y = 0.18;
+  beakerGroup.add(beakerGlass);
+
+  const beakerRim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.16, 0.006, 8, 28),
+    new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.45 })
+  );
+  beakerRim.rotation.x = Math.PI / 2;
+  beakerRim.position.y = 0.36;
+  beakerGroup.add(beakerRim);
+
+  const beakerBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.165, 0.165, 0.018, 24),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 })
+  );
+  beakerBase.position.y = 0.009;
+  beakerGroup.add(beakerBase);
+
+  const beakerWaterGeo = new THREE.CylinderGeometry(0.148, 0.148, 0.30, 20);
+  beakerWaterGeo.translate(0, 0.15, 0);
+  beakerWaterMesh = new THREE.Mesh(beakerWaterGeo, new THREE.MeshStandardMaterial({
+    color: 0x0284c7,
+    transparent: true,
+    opacity: 0.52,
+    roughness: 0.12
+  }));
+  beakerWaterMesh.position.y = 0.018;
+  beakerWaterMesh.scale.y = 0.18;
+  beakerGroup.add(beakerWaterMesh);
+  scene.add(beakerGroup);
+
   // Rubber vibration isolation damper feet at 4 corners
-  const footGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.08, 16);
-  const footMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
-  const feetPos = [
-    [-3.2, -0.29, -1.5], [3.2, -0.29, -1.5],
-    [-3.2, -0.29, 1.5], [3.2, -0.29, 1.5]
-  ];
-  feetPos.forEach(([fx, fy, fz]) => {
+  const footGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.07, 16);
+  const footMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 });
+  [
+    [-2.1, -0.215, -1.75], [2.1, -0.215, -1.75],
+    [-2.1, -0.215, 1.75], [2.1, -0.215, 1.75]
+  ].forEach(([fx, fy, fz]) => {
     const foot = new THREE.Mesh(footGeo, footMat);
     foot.position.set(fx, fy, fz);
     scene.add(foot);
   });
 
-  // Laboratory floor coordinate grid
-  const grid = new THREE.GridHelper(14, 28, 0x334155, 0x1e293b);
-  grid.position.y = -0.33;
+  // Subtle recessed laboratory floor grid
+  const grid = new THREE.GridHelper(11, 22, 0x1e293b, 0x111722);
+  grid.position.y = -0.25;
   scene.add(grid);
+}
+
+// Shared geotechnical profile functions for the 30x30x30 cm flume cross-section
+function getBedrockTopY(x, z) {
+  return 0.28 + 0.012 * Math.sin(x * 4.2 + 0.4) * Math.cos(z * 3.5);
+}
+
+function getShearSurfaceY(x, z) {
+  const zWave = 0.024 * Math.sin(z * 2.2 + x * 1.1);
+  if (x <= -0.80) return 1.88 + zWave;
+  if (x <= 0.45) {
+    const t = (x + 0.80) / 1.25;
+    return 1.88 - 0.90 * t - 0.045 * Math.sin(Math.PI * t) + zWave;
+  }
+  const u = (x - 0.45) / (INNER_HALF - 0.45);
+  return 0.98 - 0.46 * u + 0.018 * Math.sin(z * 2.5);
+}
+
+function getSubsoilTopY(x, z) {
+  const relief = 0.028 * Math.sin(x * 3.1 + z * 2.3) + 0.014 * Math.cos(x * 6.5 - z * 4.1);
+  if (x <= -0.82) return 2.24 + relief;
+  if (x < -0.75) {
+    const s = (x + 0.82) / 0.07;
+    const smoothS = s * s * (3 - 2 * s);
+    return (2.24 + relief) * (1 - smoothS) + getShearSurfaceY(x, z) * smoothS;
+  }
+  return getShearSurfaceY(x, z);
+}
+
+function getWedgeLocalTopY(lx, z) {
+  const worldX = WEDGE_REST.x + lx;
+  const shearY = getShearSurfaceY(worldX, z);
+  const t = THREE.MathUtils.clamp((lx + 0.62) / 1.25, 0, 1);
+  const thickness = 0.36 * (1 - 0.38 * t);
+  const microRelief = 0.026 * Math.sin(lx * 4.5 + z * 2.6) + 0.014 * Math.cos(lx * 8.0 - z * 5.2);
+  return (shearY - WEDGE_REST.y) + thickness + microRelief;
+}
+
+// Indexed contoured solid block generator with optional per-vertex stratigraphic color
+function createTerrainBlockGeometry({ xMin, xMax, zMin, zMax, nx = 28, nz = 18, topFn, bottomFn, colorFn }) {
+  const positions = [];
+  const colors = [];
+  const uvs = [];
+  const indices = [];
+
+  function pushFaceGrid(getPos, getUv, uSegs, vSegs, flipWinding, faceType) {
+    const baseVertex = positions.length / 3;
+    for (let iv = 0; iv <= vSegs; iv++) {
+      const vt = iv / vSegs;
+      for (let iu = 0; iu <= uSegs; iu++) {
+        const ut = iu / uSegs;
+        const [vx, vy, vz] = getPos(ut, vt);
+        const [u, v] = getUv(ut, vt, vx, vy, vz);
+        positions.push(vx, vy, vz);
+        uvs.push(u, v);
+        if (colorFn) {
+          const [r, g, b] = colorFn(vx, vy, vz, faceType, vt);
+          colors.push(r, g, b);
+        }
+      }
+    }
+    const stride = uSegs + 1;
+    for (let iv = 0; iv < vSegs; iv++) {
+      for (let iu = 0; iu < uSegs; iu++) {
+        const p00 = baseVertex + iv * stride + iu;
+        const p10 = p00 + 1;
+        const p01 = p00 + stride;
+        const p11 = p01 + 1;
+        if (!flipWinding) {
+          indices.push(p00, p01, p10, p10, p01, p11);
+        } else {
+          indices.push(p00, p10, p01, p10, p11, p01);
+        }
+      }
+    }
+  }
+
+  // Top (+Y) & Bottom (-Y) surfaces
+  pushFaceGrid(
+    (ut, vt) => {
+      const x = xMin + ut * (xMax - xMin);
+      const z = zMin + vt * (zMax - zMin);
+      return [x, topFn(x, z), z];
+    },
+    (ut, vt) => [ut * 1.4, vt * 1.4],
+    nx, nz, false, 'top'
+  );
+  pushFaceGrid(
+    (ut, vt) => {
+      const x = xMin + ut * (xMax - xMin);
+      const z = zMin + vt * (zMax - zMin);
+      return [x, bottomFn(x, z), z];
+    },
+    (ut, vt) => [ut * 1.4, vt * 1.4],
+    nx, nz, true, 'bottom'
+  );
+
+  // Front (+Z) & Back (-Z) glass cross-section faces (multi-row vertically for crisp stratigraphy)
+  const vSideSegs = colorFn ? 5 : 1;
+  pushFaceGrid(
+    (ut, vt) => {
+      const x = xMin + ut * (xMax - xMin);
+      const b = bottomFn(x, zMax);
+      const t = topFn(x, zMax);
+      return [x, b + vt * (t - b), zMax];
+    },
+    (ut, vt, vx, vy) => [ut * 1.5, vy * 0.55],
+    nx, vSideSegs, false, 'front'
+  );
+  pushFaceGrid(
+    (ut, vt) => {
+      const x = xMin + ut * (xMax - xMin);
+      const b = bottomFn(x, zMin);
+      const t = topFn(x, zMin);
+      return [x, b + vt * (t - b), zMin];
+    },
+    (ut, vt, vx, vy) => [ut * 1.5, vy * 0.55],
+    nx, vSideSegs, true, 'back'
+  );
+
+  // Left (-X) & Right (+X) cross-section faces
+  pushFaceGrid(
+    (ut, vt) => {
+      const z = zMin + ut * (zMax - zMin);
+      const b = bottomFn(xMin, z);
+      const t = topFn(xMin, z);
+      return [xMin, b + vt * (t - b), z];
+    },
+    (ut, vt, vx, vy) => [ut * 1.5, vy * 0.55],
+    nz, vSideSegs, false, 'left'
+  );
+  pushFaceGrid(
+    (ut, vt) => {
+      const z = zMin + ut * (zMax - zMin);
+      const b = bottomFn(xMax, z);
+      const t = topFn(xMax, z);
+      return [xMax, b + vt * (t - b), z];
+    },
+    (ut, vt, vx, vy) => [ut * 1.5, vy * 0.55],
+    nz, vSideSegs, true, 'right'
+  );
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  if (colorFn) {
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  }
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function buildRealisticSlope() {
   slopeGroup = new THREE.Group();
   scene.add(slopeGroup);
 
-  // Procedural HD Textures
-  const humusTex = createGranularTexture('humus', '#3d281a', ['#261910', '#4a3222'], 42);
-  const clayTex = createGranularTexture('clay', '#6c4b32', ['#4e3320', '#855e3e'], 32);
-  const bedrockTex = createGranularTexture('bedrock', '#1e293b', ['#334155', '#0f172a'], 22);
+  // Procedural HD Soil & Rock PBR Texture Sets (high neutral albedo so vertexColors define earth strata!)
+  const humusSet = createSoilTextureSet('humus', '#d6c3b3', 36, 101);
+  const claySet = createSoilTextureSet('clay', '#d9c5b4', 32, 202);
+  const bedrockSet = createSoilTextureSet('bedrock', '#94a3b8', 24, 303);
+  const turfSet = createSoilTextureSet('turf', '#526b3d', 26, 404);
 
-  // 1. Bedrock / Bottom Perforated Drainage Foundation Layer
-  const baseGeo = new THREE.BoxGeometry(5.4, 0.24, 2.38);
-  const baseMat = new THREE.MeshStandardMaterial({
-    map: bedrockTex,
-    color: 0x242b3a,
-    roughness: 0.85
+  // 1. Contoured Dark Basalt Gravel Drainage Bed (29x29 cm inner footprint)
+  const bedrockGeo = createTerrainBlockGeometry({
+    xMin: -INNER_HALF, xMax: INNER_HALF,
+    zMin: -INNER_HALF, zMax: INNER_HALF,
+    nx: 20, nz: 14,
+    topFn: getBedrockTopY,
+    bottomFn: () => TANK_BASE_Y + 0.002,
+    colorFn: (x, y) => {
+      const f = 0.22 + 0.08 * Math.sin(y * 22 + x * 4);
+      return [f * 0.9, f * 0.95, f * 1.08];
+    }
   });
-  bedrockMesh = new THREE.Mesh(baseGeo, baseMat);
-  bedrockMesh.position.set(0, 0.20, 0);
+  bedrockMesh = new THREE.Mesh(bedrockGeo, new THREE.MeshStandardMaterial({
+    map: bedrockSet.map,
+    bumpMap: bedrockSet.bumpMap,
+    bumpScale: 0.045,
+    vertexColors: true,
+    roughness: 0.90
+  }));
   bedrockMesh.receiveShadow = true;
   slopeGroup.add(bedrockMesh);
 
-  // Perforated drainage plate at the toe
-  const drainPlateGeo = new THREE.BoxGeometry(0.7, 0.04, 2.36);
-  const drainPlateMat = new THREE.MeshStandardMaterial({
-    color: 0x38bdf8,
-    metalness: 0.8,
-    roughness: 0.3
-  });
-  const drainPlate = new THREE.Mesh(drainPlateGeo, drainPlateMat);
-  drainPlate.position.set(2.35, 0.33, 0);
+  // Natural Dark Crushed-Stone & River Pebbles in Toe Drainage Zone (earthy tones, zero harsh white blobs)
+  const rockGeo = new THREE.DodecahedronGeometry(0.036, 0);
+  const rockMats = [
+    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.88 }),
+    new THREE.MeshStandardMaterial({ color: 0x3b2f26, roughness: 0.90 }),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+  ];
+  const rng = createSeededRandom(555);
+  for (let i = 0; i < 20; i++) {
+    const pebble = new THREE.Mesh(rockGeo, rockMats[i % rockMats.length]);
+    const px = 0.78 + rng() * 0.62;
+    const pz = -1.30 + rng() * 2.60;
+    pebble.position.set(px, getSubsoilTopY(px, pz) + 0.008, pz);
+    pebble.scale.set(0.65 + rng() * 0.65, 0.38 + rng() * 0.32, 0.65 + rng() * 0.65);
+    pebble.rotation.set(rng() * 3, rng() * 3, rng() * 3);
+    pebble.castShadow = true;
+    pebble.receiveShadow = true;
+    slopeGroup.add(pebble);
+  }
+
+  // Perforated Stainless Filter Plate at Toe Drain
+  const drainPlate = new THREE.Mesh(
+    new THREE.BoxGeometry(0.36, 0.024, INNER_HALF * 2 - 0.06),
+    new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.78, roughness: 0.35 })
+  );
+  drainPlate.position.set(1.24, 0.52, 0);
   slopeGroup.add(drainPlate);
 
-  // 2. Stable Lower Subsoil (Dense Clay Incline)
-  // Geotechnical slope profile (~32° natural slope)
-  const slopeShape = new THREE.Shape();
-  slopeShape.moveTo(-2.6, 0.32);
-  slopeShape.lineTo(2.6, 0.32);      // Toe bottom
-  slopeShape.lineTo(2.6, 0.65);      // Toe lip retaining edge
-  slopeShape.lineTo(0.4, 1.25);      // Lower shear boundary
-  slopeShape.lineTo(-1.3, 1.85);     // Mid crest
-  slopeShape.lineTo(-2.6, 1.85);     // Back crest
-  slopeShape.closePath();
-
-  const subsoilGeo = new THREE.ExtrudeGeometry(slopeShape, {
-    steps: 1,
-    depth: 2.36,
-    bevelEnabled: true,
-    bevelThickness: 0.03,
-    bevelSize: 0.03,
-    bevelSegments: 2
+  // 2. Stratified Subsoil & Crest Crown with Vertex-Colored Soil Horizons
+  const subsoilGeo = createTerrainBlockGeometry({
+    xMin: -INNER_HALF, xMax: INNER_HALF,
+    zMin: -INNER_HALF, zMax: INNER_HALF,
+    nx: 34, nz: 18,
+    topFn: getSubsoilTopY,
+    bottomFn: (x, z) => getBedrockTopY(x, z) - 0.01,
+    colorFn: (x, y, z, faceType, vt) => {
+      if (faceType === 'top') {
+        const mossPatch = 0.5 + 0.5 * Math.sin(x * 4.5 + z * 3.8) * Math.cos(x * 2.1 - z * 5.2);
+        if (x < -0.78) {
+          // Organic dark humus & patchy moss across undisturbed upper hill crest
+          return [
+            0.22 + mossPatch * 0.04,
+            0.21 + mossPatch * 0.14,
+            0.12 + mossPatch * 0.02
+          ];
+        }
+        // Exposed moist clay along shear bedding & damp toe channel
+        return [0.34, 0.21, 0.12];
+      }
+      // Cross-section strata bands: darker basal clay -> warm laterite clay -> dark organic top horizon
+      const strata = Math.sin(y * 16 + Math.sin(x * 2.2) * 1.4) * 0.035;
+      if (vt > 0.85 && x < -0.76) {
+        return [0.24, 0.15, 0.09]; // Dark organic A-horizon humus cap
+      }
+      const shade = 0.75 + vt * 0.28;
+      return [
+        Math.min(0.65, 0.44 * shade + strata),
+        Math.min(0.45, 0.25 * shade + strata * 0.6),
+        Math.min(0.32, 0.15 * shade + strata * 0.4)
+      ];
+    }
   });
-  subsoilGeo.center();
-
-  const subsoilMat = new THREE.MeshStandardMaterial({
-    map: clayTex,
-    color: 0x5a3e2b,
-    roughness: 0.88
-  });
-  subsoilMesh = new THREE.Mesh(subsoilGeo, subsoilMat);
-  subsoilMesh.position.set(0, 1.08, 0);
+  subsoilMesh = new THREE.Mesh(subsoilGeo, new THREE.MeshStandardMaterial({
+    map: claySet.map,
+    bumpMap: claySet.bumpMap,
+    bumpScale: 0.048,
+    vertexColors: true,
+    color: 0xffffff,
+    roughness: 0.86
+  }));
   subsoilMesh.castShadow = true;
   subsoilMesh.receiveShadow = true;
   slopeGroup.add(subsoilMesh);
 
-  // 3. Upper Active Sliding Soil Wedge (The geotechnical mass that shears)
-  const wedgeShape = new THREE.Shape();
-  wedgeShape.moveTo(-1.25, 1.85);
-  wedgeShape.lineTo(0.4, 1.25);
-  wedgeShape.lineTo(0.4, 1.62);
-  wedgeShape.lineTo(-1.15, 2.15);
-  wedgeShape.closePath();
+  // Geotextile / dark clay bedding seam visible along front cross-section
+  const seamPts = [];
+  for (let i = 0; i <= 14; i++) {
+    const sx = -0.80 + (i / 14) * 1.26;
+    seamPts.push(new THREE.Vector3(sx, getShearSurfaceY(sx, INNER_HALF), INNER_HALF - 0.004));
+  }
+  const shearSeam = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seamPts), 24, 0.009, 6, false),
+    new THREE.MeshBasicMaterial({ color: 0x1a100a, transparent: true, opacity: 0.72 })
+  );
+  slopeGroup.add(shearSeam);
 
-  const wedgeGeo = new THREE.ExtrudeGeometry(wedgeShape, {
-    steps: 1,
-    depth: 2.32,
-    bevelEnabled: true,
-    bevelThickness: 0.02,
-    bevelSize: 0.02,
-    bevelSegments: 2
-  });
-  wedgeGeo.center();
-
-  const wedgeMat = new THREE.MeshStandardMaterial({
-    map: humusTex,
-    color: 0x6e472a,
-    roughness: 0.82
-  });
-  slidingSoilWedge = new THREE.Mesh(wedgeGeo, wedgeMat);
-  slidingSoilWedge.position.set(-0.35, 1.85, 0);
-  slidingSoilWedge.castShadow = true;
-  slidingSoilWedge.receiveShadow = true;
+  // 3. Upper Active Sliding Soil Wedge (Pivot Group at WEDGE_REST)
+  slidingSoilWedge = new THREE.Group();
+  slidingSoilWedge.position.set(WEDGE_REST.x, WEDGE_REST.y, 0);
   slopeGroup.add(slidingSoilWedge);
 
-  // Vegetated Organic Turf Crust on Slope Surface
-  const turfGeo = new THREE.BoxGeometry(2.15, 0.04, 2.34);
-  const turfMat = new THREE.MeshStandardMaterial({
-    color: 0x1b4332,
-    roughness: 0.95
+  const wedgeGeo = createTerrainBlockGeometry({
+    xMin: -0.62, xMax: 0.63,
+    zMin: -INNER_HALF + 0.01, zMax: INNER_HALF - 0.01,
+    nx: 22, nz: 16,
+    topFn: getWedgeLocalTopY,
+    bottomFn: (lx, z) => getShearSurfaceY(WEDGE_REST.x + lx, z) - WEDGE_REST.y,
+    colorFn: (lx, ly, z, faceType, vt) => {
+      if (faceType === 'top') {
+        return [0.23, 0.15, 0.09];
+      }
+      const band = Math.sin(ly * 18 + lx * 3.0) * 0.03;
+      const topMix = vt > 0.72 ? 0.75 : 1.0;
+      return [
+        (0.46 * topMix) + band,
+        (0.28 * topMix) + band * 0.6,
+        (0.16 * topMix) + band * 0.4
+      ];
+    }
   });
-  const turfMesh = new THREE.Mesh(turfGeo, turfMat);
-  turfMesh.position.set(-0.06, 0.28, 0);
-  turfMesh.rotation.z = -0.32;
+  const wedgeMesh = new THREE.Mesh(wedgeGeo, new THREE.MeshStandardMaterial({
+    map: humusSet.map,
+    bumpMap: humusSet.bumpMap,
+    bumpScale: 0.052,
+    vertexColors: true,
+    color: 0xffffff,
+    roughness: 0.84
+  }));
+  wedgeMesh.castShadow = true;
+  wedgeMesh.receiveShadow = true;
+  slidingSoilWedge.add(wedgeMesh);
+  slidingSoilWedge.material = wedgeMesh.material;
+
+  // Natural Mottled Olive-Loam Topsoil Crust blending smoothly into the slope crest
+  const turfGeo = createTerrainBlockGeometry({
+    xMin: -0.62, xMax: 0.63,
+    zMin: -INNER_HALF + 0.012, zMax: INNER_HALF - 0.012,
+    nx: 22, nz: 16,
+    topFn: (lx, z) => getWedgeLocalTopY(lx, z) + 0.026,
+    bottomFn: (lx, z) => getWedgeLocalTopY(lx, z) - 0.008,
+    colorFn: (lx, ly, z) => {
+      const grass = 0.5 + 0.5 * Math.sin(lx * 6.0 + z * 4.5);
+      return [
+        0.24 - grass * 0.04,
+        0.26 + grass * 0.14,
+        0.13 + grass * 0.03
+      ];
+    }
+  });
+  turfMesh = new THREE.Mesh(turfGeo, new THREE.MeshStandardMaterial({
+    map: turfSet.map,
+    bumpMap: turfSet.bumpMap,
+    bumpScale: 0.035,
+    vertexColors: true,
+    color: 0xffffff,
+    roughness: 0.94
+  }));
+  turfMesh.castShadow = true;
+  turfMesh.receiveShadow = true;
   slidingSoilWedge.add(turfMesh);
 
-  // Miniature soil erosion marker pins along the slope
-  for (let i = 0; i < 5; i++) {
-    const pinGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.15, 8);
-    const pinMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.7 });
+  // Miniature geotechnical movement marker pins on slope
+  const pinGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.11, 8);
+  const pinMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.72, roughness: 0.3 });
+  [-0.44, -0.15, 0.16, 0.42].forEach((lx, idx) => {
+    const pz = idx % 2 === 0 ? -0.78 : 0.78;
     const pin = new THREE.Mesh(pinGeo, pinMat);
-    pin.position.set(-0.7 + i * 0.35, 0.33, (Math.random() - 0.5) * 1.6);
-    turfMesh.add(pin);
+    pin.position.set(lx, getWedgeLocalTopY(lx, pz) + 0.06, pz);
+    pin.castShadow = true;
+    slidingSoilWedge.add(pin);
+  });
+
+  // Loose earthy soil clumps / shale clods that tumble along lower chute during WASPADA / BAHAYA
+  debrisClods = [];
+  for (let i = 0; i < 10; i++) {
+    const bx = 0.34 + rng() * 0.28;
+    const bz = -1.10 + (i / 9) * 2.20;
+    const by = getShearSurfaceY(bx, bz) + 0.022;
+    const clod = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.026 + rng() * 0.018, 0),
+      new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0x432818 : 0x3f342c, roughness: 0.92 })
+    );
+    clod.position.set(bx, by, bz);
+    clod.scale.set(1.1, 0.65, 1.0);
+    clod.userData = { restX: bx, restY: by, restZ: bz, phase: i * 0.7, speed: 0.75 + rng() * 0.5 };
+    clod.castShadow = true;
+    clod.visible = false;
+    slopeGroup.add(clod);
+    debrisClods.push(clod);
   }
 
-  // 4. Physical Real-World IoT Sensor Instruments (ESP32, MPU6050, Capacitive Soil v1.2, Raindrop, Siren)
+  // 4. Physical Real-World IoT Sensor Instruments (scaled for 30x30x30 cm)
   buildAllDetailedSensors();
 
-  // 5. Tension Failure Crack Line (Exposed shear scarp)
-  const crackCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-1.28, 1.88, -1.15),
-    new THREE.Vector3(-1.22, 1.86, -0.4),
-    new THREE.Vector3(-1.29, 1.89, 0.4),
-    new THREE.Vector3(-1.24, 1.87, 1.15)
-  ]);
-  const crackGeo = new THREE.TubeGeometry(crackCurve, 24, 0.025, 8, false);
-  const crackMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
-  failureTensionCrack = new THREE.Mesh(crackGeo, crackMat);
+  // 5. Realistic Dark Scarp Fracture Crevice (replaces bright neon-pink tube worm)
+  failureTensionCrack = new THREE.Group();
+  const crackPts = [];
+  for (let i = 0; i <= 10; i++) {
+    const cz = -INNER_HALF + 0.05 + (i / 10) * (INNER_HALF * 2 - 0.10);
+    const cx = -0.79 + Math.sin(i * 1.9) * 0.024;
+    crackPts.push(new THREE.Vector3(cx, getSubsoilTopY(-0.82, cz) - 0.015, cz));
+  }
+  const creviceGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(crackPts), 28, 0.026, 7, false);
+  const darkCrevice = new THREE.Mesh(
+    creviceGeo,
+    new THREE.MeshStandardMaterial({ color: 0x160c07, roughness: 0.98 })
+  );
+  failureTensionCrack.add(darkCrevice);
+
+  // Broken clay clumps along torn scarp lip
+  for (let i = 0; i < 8; i++) {
+    const cz = -1.15 + (i / 7) * 2.30;
+    const chunk = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.024 + rng() * 0.014, 0),
+      new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: 0.94 })
+    );
+    chunk.position.set(-0.78 + (rng() - 0.5) * 0.04, getSubsoilTopY(-0.81, cz) + 0.005, cz);
+    chunk.scale.set(1.2, 0.55, 1.1);
+    failureTensionCrack.add(chunk);
+  }
   failureTensionCrack.visible = false;
   slopeGroup.add(failureTensionCrack);
 
-  // 6. Dynamic Groundwater Saturation Table (Muka Air Tanah Meniscus)
-  const waterGeo = new THREE.BoxGeometry(5.42, 0.4, 2.39);
-  const waterMat = new THREE.MeshPhysicalMaterial({
+  // 6. Dynamic Phreatic Groundwater Saturation Table inside 30x30x30 cm tank
+  const waterGeo = createTerrainBlockGeometry({
+    xMin: -INNER_HALF + 0.005, xMax: INNER_HALF - 0.005,
+    zMin: -INNER_HALF + 0.005, zMax: INNER_HALF - 0.005,
+    nx: 18, nz: 10,
+    topFn: (x) => {
+      const u = (x + INNER_HALF) / (INNER_HALF * 2);
+      return 1.38 - 1.06 * Math.pow(u, 0.88);
+    },
+    bottomFn: () => 0.0
+  });
+  groundwaterMesh = new THREE.Mesh(waterGeo, new THREE.MeshPhysicalMaterial({
     color: 0x0284c7,
     transparent: true,
-    opacity: 0.55,
-    roughness: 0.05,
-    transmission: 0.92,
-    ior: 1.333,
-    clearcoat: 1.0,
+    opacity: 0.28,
+    roughness: 0.08,
+    clearcoat: 0.8,
     depthWrite: false
-  });
-  groundwaterMesh = new THREE.Mesh(waterGeo, waterMat);
-  groundwaterMesh.position.set(0, 0.22, 0);
+  }));
+  groundwaterMesh.position.set(0, TANK_BASE_Y + 0.02, 0);
+  groundwaterMesh.scale.y = 0.38;
   slopeGroup.add(groundwaterMesh);
 
-  // 7. ULTRA-HD TRANSPARENT ACRYLIC FLUME TANK (AQUARIUM ENCLOSURE)
+  // 7. CRYSTAL-CLEAR 30x30x30 CM PMMA ACRYLIC AQUARIUM ENCLOSURE
   buildAcrylicFlumeTank();
+
+  // 8. MITIGASI STRUKTURAL & VEGETATIF AKAR KUAT
+  buildMitigationModels();
+  applySiteVisuals();
+}
+
+function buildMitigationModels() {
+  // Structural Mitigation: Concrete Retaining Wall & Weep Holes at Toe (x = 0.84)
+  retainingWallGroup = new THREE.Group();
+  const wallMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    roughness: 0.78,
+    metalness: 0.14
+  });
+  const wallWidthZ = INNER_HALF * 2 - 0.04;
+  const wallMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, wallWidthZ), wallMat);
+  wallMesh.position.set(0.84, 0.86, 0);
+  wallMesh.castShadow = true;
+  wallMesh.receiveShadow = true;
+  retainingWallGroup.add(wallMesh);
+
+  const footing = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.12, wallWidthZ), wallMat);
+  footing.position.set(0.88, 0.60, 0);
+  footing.receiveShadow = true;
+  retainingWallGroup.add(footing);
+
+  const ribGeo = new THREE.BoxGeometry(0.13, 0.42, 0.08);
+  [-0.85, 0, 0.85].forEach(zPos => {
+    const rib = new THREE.Mesh(ribGeo, wallMat);
+    rib.position.set(0.97, 0.82, zPos);
+    rib.castShadow = true;
+    retainingWallGroup.add(rib);
+  });
+
+  // PVC Weep-Hole Drain Pipes protruding from Retaining Wall
+  const weepGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.07, 10);
+  const weepMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 });
+  [-0.55, 0.55].forEach(zPos => {
+    const pipe = new THREE.Mesh(weepGeo, weepMat);
+    pipe.rotation.z = Math.PI / 2;
+    pipe.position.set(0.94, 0.72, zPos);
+    retainingWallGroup.add(pipe);
+  });
+  slopeGroup.add(retainingWallGroup);
+
+  // Vegetative Mitigation: Natural Dark-Olive Vetiver Shrubs & Fibrous Roots
+  vegetationGroup = new THREE.Group();
+  slopeVegetationGroup = new THREE.Group();
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x452917, roughness: 0.92 });
+  const leafDarkMat = new THREE.MeshStandardMaterial({ color: 0x1c3a1d, roughness: 0.90 });
+  const leafMidMat = new THREE.MeshStandardMaterial({ color: 0x2a4e26, roughness: 0.88 });
+  const rootMat = new THREE.MeshStandardMaterial({ color: 0x3f2414, roughness: 0.94 });
+
+  function makeVetiverSapling(scale, withFrontRoots = false) {
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.016 * scale, 0.028 * scale, 0.26 * scale, 7), trunkMat);
+    trunk.position.y = 0.13 * scale;
+    trunk.castShadow = true;
+    tree.add(trunk);
+
+    // Compact natural multi-tuft foliage (olive forest green, never cartoon mint blobs)
+    const tufts = [
+      { pos: [0, 0.30 * scale, 0], rad: 0.12 * scale, sy: 0.82, mat: leafDarkMat },
+      { pos: [-0.07 * scale, 0.25 * scale, 0.05 * scale], rad: 0.095 * scale, sy: 0.75, mat: leafMidMat },
+      { pos: [0.07 * scale, 0.26 * scale, -0.04 * scale], rad: 0.09 * scale, sy: 0.78, mat: leafDarkMat },
+      { pos: [0.02 * scale, 0.38 * scale, 0.02 * scale], rad: 0.085 * scale, sy: 0.85, mat: leafMidMat }
+    ];
+    tufts.forEach(c => {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(c.rad, 1), c.mat);
+      m.position.set(...c.pos);
+      m.scale.set(1.15, c.sy, 1.05);
+      m.castShadow = true;
+      tree.add(m);
+    });
+
+    if (withFrontRoots) {
+      [-0.07, -0.02, 0.03, 0.08].forEach(rx => {
+        const rootCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0.01, 0),
+          new THREE.Vector3(rx, -0.14 * scale, 0.015),
+          new THREE.Vector3(rx * 1.35, -0.29 * scale, 0.02)
+        ]);
+        tree.add(new THREE.Mesh(new THREE.TubeGeometry(rootCurve, 10, 0.006, 6, false), rootMat));
+      });
+    }
+    return tree;
+  }
+
+  // Saplings rooted on upper stable crest
+  [
+    { x: -1.16, z: -0.68, scale: 0.82, roots: false },
+    { x: -0.98, z: 0.44, scale: 0.74, roots: false },
+    { x: -1.10, z: 1.34, scale: 0.72, roots: true }
+  ].forEach(({ x, z, scale, roots }) => {
+    const t = makeVetiverSapling(scale, roots);
+    t.position.set(x, getSubsoilTopY(x, z), z);
+    vegetationGroup.add(t);
+  });
+  slopeGroup.add(vegetationGroup);
+
+  // Saplings rooted on the sliding slope wedge
+  if (slidingSoilWedge) {
+    [
+      { lx: -0.26, pz: -0.66, scale: 0.70 },
+      { lx: 0.18, pz: 0.64, scale: 0.64 }
+    ].forEach(({ lx, pz, scale }) => {
+      const t = makeVetiverSapling(scale, false);
+      t.position.set(lx, getWedgeLocalTopY(lx, pz) + 0.015, pz);
+      slopeVegetationGroup.add(t);
+    });
+    slidingSoilWedge.add(slopeVegetationGroup);
+  }
+}
+
+function applySiteVisuals() {
+  const soil = SOIL_PROFILES[state.siteConfig.soilType] || SOIL_PROFILES.lempung_berpasir;
+  const white = new THREE.Color(0xffffff);
+  if (subsoilMesh && subsoilMesh.material) {
+    // Soft tint preserves stratified vertexColors without double-darkening
+    subsoilMesh.material.color.copy(new THREE.Color(soil.subsoilColor)).lerp(white, 0.68);
+  }
+  if (slidingSoilWedge && slidingSoilWedge.material) {
+    slidingSoilWedge.material.color.copy(new THREE.Color(soil.wedgeColor)).lerp(white, 0.68);
+  }
+  if (retainingWallGroup) {
+    retainingWallGroup.visible = Boolean(state.siteConfig.hasRetainingWall);
+  }
+  const hasVeg = Boolean(state.siteConfig.hasDeepVegetation);
+  if (vegetationGroup) vegetationGroup.visible = hasVeg;
+  if (slopeVegetationGroup) slopeVegetationGroup.visible = hasVeg;
 }
 
 function buildAcrylicFlumeTank() {
@@ -1697,239 +2688,272 @@ function buildAcrylicFlumeTank() {
   slopeGroup.add(acrylicTankGroup);
   acrylicMaterials = [];
 
-  // PMMA Acrylic Glass Physical Material
+  // Crystal-Clear PMMA Acrylic Glass (no milky r128 transmission washout)
   const acrylicMat = new THREE.MeshPhysicalMaterial({
     color: 0xdbeafe,
     transparent: true,
-    opacity: 0.90,
-    roughness: 0.03,
-    metalness: 0.02,
-    transmission: 0.96,
-    ior: 1.491, // Exact Polymethyl Methacrylate (PMMA) acrylic index of refraction
-    reflectivity: 0.85,
+    opacity: 0.13,
+    roughness: 0.04,
+    metalness: 0.06,
     clearcoat: 1.0,
     clearcoatRoughness: 0.03,
-    thickness: 0.8,
+    reflectivity: 0.95,
     depthWrite: false,
-    side: THREE.DoubleSide
+    side: THREE.FrontSide
   });
+  acrylicMat.userData = { hdOpacity: 0.13, xrayOpacity: 0.03 };
   acrylicMaterials.push(acrylicMat);
 
-  // Front Wall with Laser-Etched Measurement Grid Texture
-  const frontAcrylicMat = new THREE.MeshPhysicalMaterial({
-    map: createAcrylicGridTexture(),
-    color: 0xe0f2fe,
+  // Polished 5mm Acrylic Cut-Edge Rim Highlights
+  const cutEdgeMat = new THREE.MeshBasicMaterial({
+    color: 0x67e8f9,
     transparent: true,
-    opacity: 0.94,
-    roughness: 0.04,
-    metalness: 0.02,
-    transmission: 0.94,
-    ior: 1.491,
-    reflectivity: 0.9,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    thickness: 0.8,
-    depthWrite: false,
-    side: THREE.DoubleSide
+    opacity: 0.34,
+    depthWrite: false
   });
-  acrylicMaterials.push(frontAcrylicMat);
+  cutEdgeMat.userData = { hdOpacity: 0.34, xrayOpacity: 0.18 };
+  acrylicMaterials.push(cutEdgeMat);
 
-  const tankWidth = 5.8;
-  const tankHeight = 2.75;
-  const tankDepth = 2.55;
-  const wallThick = 0.05;
-
-  // Front Acrylic Pane
-  const frontPaneGeo = new THREE.BoxGeometry(tankWidth, tankHeight, wallThick);
-  const frontPane = new THREE.Mesh(frontPaneGeo, frontAcrylicMat);
-  frontPane.position.set(0, tankHeight / 2, tankDepth / 2);
-  acrylicTankGroup.add(frontPane);
-
-  // Back Acrylic Pane
-  const backPaneGeo = new THREE.BoxGeometry(tankWidth, tankHeight, wallThick);
-  const backPane = new THREE.Mesh(backPaneGeo, acrylicMat);
-  backPane.position.set(0, tankHeight / 2, -tankDepth / 2);
-  acrylicTankGroup.add(backPane);
-
-  // Left Acrylic Pane (Crest End)
-  const leftPaneGeo = new THREE.BoxGeometry(wallThick, tankHeight, tankDepth);
-  const leftPane = new THREE.Mesh(leftPaneGeo, acrylicMat);
-  leftPane.position.set(-tankWidth / 2, tankHeight / 2, 0);
-  acrylicTankGroup.add(leftPane);
-
-  // Right Acrylic Pane (Toe & Drainage End)
-  const rightPaneGeo = new THREE.BoxGeometry(wallThick, tankHeight, tankDepth);
-  const rightPane = new THREE.Mesh(rightPaneGeo, acrylicMat);
-  rightPane.position.set(tankWidth / 2, tankHeight / 2, 0);
-  acrylicTankGroup.add(rightPane);
-
-  // Bottom Thick Acrylic Base Tray
-  const baseTrayGeo = new THREE.BoxGeometry(tankWidth + 0.12, 0.12, tankDepth + 0.12);
-  const baseTrayMat = new THREE.MeshStandardMaterial({
-    color: 0x0f172a,
-    roughness: 0.6,
-    metalness: 0.3
+  const edgeLineMat = new THREE.LineBasicMaterial({
+    color: 0x7dd3fc,
+    transparent: true,
+    opacity: 0.38
   });
-  const baseTray = new THREE.Mesh(baseTrayGeo, baseTrayMat);
-  baseTray.position.set(0, 0.06, 0);
+  edgeLineMat.userData = { hdOpacity: 0.38, xrayOpacity: 0.20 };
+  acrylicMaterials.push(edgeLineMat);
+
+  const midY = TANK_BASE_Y + MAKET_SIZE / 2; // 1.58 (exact 30 cm tank height)
+  const innerSpan = MAKET_SIZE - WALL_THICK * 2;
+
+  function addAcrylicPane(w, h, d, x, y, z) {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const pane = new THREE.Mesh(geo, acrylicMat);
+    pane.position.set(x, y, z);
+    acrylicTankGroup.add(pane);
+
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeLineMat);
+    edges.position.copy(pane.position);
+    acrylicTankGroup.add(edges);
+    return pane;
+  }
+
+  // Exact 30 x 30 x 30 cm PMMA enclosure walls (5mm panel thickness)
+  addAcrylicPane(innerSpan, MAKET_SIZE, WALL_THICK, 0, midY, HALF_TANK - WALL_THICK / 2);
+  addAcrylicPane(innerSpan, MAKET_SIZE, WALL_THICK, 0, midY, -(HALF_TANK - WALL_THICK / 2));
+  addAcrylicPane(WALL_THICK, MAKET_SIZE, MAKET_SIZE, -(HALF_TANK - WALL_THICK / 2), midY, 0);
+  addAcrylicPane(WALL_THICK, MAKET_SIZE, MAKET_SIZE, HALF_TANK - WALL_THICK / 2, midY, 0);
+
+  // Polished 5mm aqua refractive cut-edge strips at open top perimeter
+  const topEdgeFront = new THREE.Mesh(new THREE.BoxGeometry(MAKET_SIZE, 0.016, WALL_THICK), cutEdgeMat);
+  topEdgeFront.position.set(0, TANK_TOP_Y - 0.008, HALF_TANK - WALL_THICK / 2);
+  acrylicTankGroup.add(topEdgeFront);
+
+  const topEdgeBack = new THREE.Mesh(new THREE.BoxGeometry(MAKET_SIZE, 0.016, WALL_THICK), cutEdgeMat);
+  topEdgeBack.position.set(0, TANK_TOP_Y - 0.008, -(HALF_TANK - WALL_THICK / 2));
+  acrylicTankGroup.add(topEdgeBack);
+
+  const topEdgeLeft = new THREE.Mesh(new THREE.BoxGeometry(WALL_THICK, 0.016, innerSpan), cutEdgeMat);
+  topEdgeLeft.position.set(-(HALF_TANK - WALL_THICK / 2), TANK_TOP_Y - 0.008, 0);
+  acrylicTankGroup.add(topEdgeLeft);
+
+  const topEdgeRight = new THREE.Mesh(new THREE.BoxGeometry(WALL_THICK, 0.016, innerSpan), cutEdgeMat);
+  topEdgeRight.position.set(HALF_TANK - WALL_THICK / 2, TANK_TOP_Y - 0.008, 0);
+  acrylicTankGroup.add(topEdgeRight);
+
+  // Laser-Etched 30x30 cm Calibration Grid Overlay on outer front wall
+  const etchedGridMat = new THREE.MeshBasicMaterial({
+    map: createAcrylicGridTexture(),
+    transparent: true,
+    opacity: 0.88,
+    depthWrite: false
+  });
+  etchedGridMat.userData = { hdOpacity: 0.88, xrayOpacity: 0.30 };
+  acrylicMaterials.push(etchedGridMat);
+
+  const etchedGridPane = new THREE.Mesh(new THREE.PlaneGeometry(MAKET_SIZE, MAKET_SIZE), etchedGridMat);
+  etchedGridPane.position.set(0, midY, HALF_TANK + 0.002);
+  acrylicTankGroup.add(etchedGridPane);
+
+  // Machined Base Pad underneath the 30x30x30 cm acrylic cube
+  const baseTrayGeo = new THREE.BoxGeometry(MAKET_SIZE + 0.14, TANK_BASE_Y, MAKET_SIZE + 0.14);
+  const baseTray = new THREE.Mesh(baseTrayGeo, new THREE.MeshStandardMaterial({
+    color: 0x0b101a,
+    roughness: 0.55,
+    metalness: 0.35
+  }));
+  baseTray.position.set(0, TANK_BASE_Y / 2, 0);
+  baseTray.receiveShadow = true;
   acrylicTankGroup.add(baseTray);
 
-  // Top Rim Reinforcing Rails (Aquarium Edge Flanges)
-  const railMat = new THREE.MeshPhysicalMaterial({
-    color: 0x38bdf8,
-    transparent: true,
-    opacity: 0.8,
-    transmission: 0.9,
-    roughness: 0.1
-  });
-  acrylicMaterials.push(railMat);
+  // 4 Anodized Aluminum Corner L-Brackets + Stainless Hex Bolts
+  const cornerMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.28 });
+  const boltMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.92, roughness: 0.2 });
+  const cornerGeo = new THREE.BoxGeometry(0.055, MAKET_SIZE + 0.02, 0.055);
+  const boltGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.018, 6);
 
-  const railFrontGeo = new THREE.BoxGeometry(tankWidth, 0.04, 0.12);
-  const railFront = new THREE.Mesh(railFrontGeo, railMat);
-  railFront.position.set(0, tankHeight, tankDepth / 2 - 0.04);
-  acrylicTankGroup.add(railFront);
-
-  const railBackGeo = new THREE.BoxGeometry(tankWidth, 0.04, 0.12);
-  const railBack = new THREE.Mesh(railBackGeo, railMat);
-  railBack.position.set(0, tankHeight, -tankDepth / 2 + 0.04);
-  acrylicTankGroup.add(railBack);
-
-  // Corner Structural Metal Brackets (4 corners)
-  const cornerMat = new THREE.MeshStandardMaterial({
-    color: 0x334155,
-    metalness: 0.85,
-    roughness: 0.25
-  });
-  const cornerGeo = new THREE.BoxGeometry(0.08, tankHeight + 0.02, 0.08);
-
-  const corners = [
-    [-tankWidth / 2, tankDepth / 2],
-    [tankWidth / 2, tankDepth / 2],
-    [-tankWidth / 2, -tankDepth / 2],
-    [tankWidth / 2, -tankDepth / 2]
-  ];
-  corners.forEach(([cx, cz]) => {
+  [
+    [-HALF_TANK, HALF_TANK],
+    [HALF_TANK, HALF_TANK],
+    [-HALF_TANK, -HALF_TANK],
+    [HALF_TANK, -HALF_TANK]
+  ].forEach(([cx, cz]) => {
     const bracket = new THREE.Mesh(cornerGeo, cornerMat);
-    bracket.position.set(cx, tankHeight / 2, cz);
+    bracket.position.set(cx, midY, cz);
     acrylicTankGroup.add(bracket);
+
+    [TANK_BASE_Y + 0.18, TANK_TOP_Y - 0.18].forEach(by => {
+      const bolt = new THREE.Mesh(boltGeo, boltMat);
+      bolt.rotation.z = Math.PI / 2;
+      bolt.position.set(cx + (cx > 0 ? 0.03 : -0.03), by, cz);
+      acrylicTankGroup.add(bolt);
+    });
   });
 
-  // Drainage Valve Assembly at Toe (Matching 2D CAD engineering schematic)
-  const valvePipeGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.22, 16);
-  const valvePipeMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.9, roughness: 0.2 });
-  const valvePipe = new THREE.Mesh(valvePipeGeo, valvePipeMat);
+  // Right-Wall Drainage Valve + Flexible Silicone Runoff Tube -> Catch Cup
+  const valvePipe = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.032, 0.032, 0.16, 16),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.88, roughness: 0.22 })
+  );
   valvePipe.rotation.z = Math.PI / 2;
-  valvePipe.position.set(tankWidth / 2 + 0.1, 0.28, 0.8);
+  valvePipe.position.set(HALF_TANK + 0.06, 0.26, 0.55);
   acrylicTankGroup.add(valvePipe);
 
-  // Blue Ball Valve Handle
-  const handleGeo = new THREE.BoxGeometry(0.12, 0.02, 0.04);
-  const handleMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
-  const handle = new THREE.Mesh(handleGeo, handleMat);
-  handle.position.set(tankWidth / 2 + 0.18, 0.35, 0.8);
-  acrylicTankGroup.add(handle);
+  const valveHandle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.10, 0.018, 0.032),
+    new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 })
+  );
+  valveHandle.position.set(HALF_TANK + 0.12, 0.31, 0.55);
+  acrylicTankGroup.add(valveHandle);
 
-  // Transparent Acrylic Piezometer Standpipe (Pore Pressure Column on Front Wall)
-  const piezometerTubeGeo = new THREE.CylinderGeometry(0.035, 0.035, 1.8, 16);
+  const hoseCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(HALF_TANK + 0.14, 0.26, 0.55),
+    new THREE.Vector3(HALF_TANK + 0.30, 0.25, 0.55),
+    new THREE.Vector3(1.90, 0.38, 0.55),
+    new THREE.Vector3(1.96, 0.18, 0.55)
+  ]);
+  const drainHose = new THREE.Mesh(
+    new THREE.TubeGeometry(hoseCurve, 18, 0.018, 10, false),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, roughness: 0.2 })
+  );
+  acrylicTankGroup.add(drainHose);
+
+  // Crystal-Clear Piezometer Pore-Pressure Column mounted on Front Acrylic Wall
   const piezometerTubeMat = new THREE.MeshPhysicalMaterial({
     color: 0xe0f2fe,
     transparent: true,
-    opacity: 0.85,
-    transmission: 0.95,
-    roughness: 0.05,
+    opacity: 0.22,
+    roughness: 0.04,
+    clearcoat: 1.0,
     depthWrite: false
   });
+  piezometerTubeMat.userData = { hdOpacity: 0.22, xrayOpacity: 0.08 };
   acrylicMaterials.push(piezometerTubeMat);
 
-  const piezometerTube = new THREE.Mesh(piezometerTubeGeo, piezometerTubeMat);
-  piezometerTube.position.set(-0.6, 1.35, tankDepth / 2 + 0.06);
+  const piezoX = -0.35;
+  const piezoZ = HALF_TANK + 0.05;
+  const piezometerTube = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 1.80, 16), piezometerTubeMat);
+  piezometerTube.position.set(piezoX, 1.24, piezoZ);
   acrylicTankGroup.add(piezometerTube);
 
-  // Internal Blue Water Column inside Piezometer
-  const piezometerFluidGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.6, 16);
-  const piezometerFluidMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-  piezometerFluid = new THREE.Mesh(piezometerFluidGeo, piezometerFluidMat);
-  piezometerFluid.position.set(-0.6, 0.75, tankDepth / 2 + 0.06);
+  [0.52, 1.92].forEach(cy => {
+    const clip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.055), cornerMat);
+    clip.position.set(piezoX, cy, HALF_TANK + 0.028);
+    acrylicTankGroup.add(clip);
+  });
+
+  const piezometerFluidGeo = new THREE.CylinderGeometry(0.022, 0.022, 1.0, 16);
+  piezometerFluidGeo.translate(0, 0.5, 0);
+  piezometerFluid = new THREE.Mesh(piezometerFluidGeo, new THREE.MeshBasicMaterial({ color: 0x0ea5e9 }));
+  piezometerFluid.position.set(piezoX, 0.34, piezoZ);
+  piezometerFluid.scale.y = 0.45;
   acrylicTankGroup.add(piezometerFluid);
 }
 
 function buildRainSystem() {
-  // Overhead Rain Simulator Manifold Bar (Across top rim of the flume)
-  const manifoldBarGeo = new THREE.CylinderGeometry(0.03, 0.03, 5.4, 16);
-  const manifoldMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.8, roughness: 0.2 });
-  const manifoldBar = new THREE.Mesh(manifoldBarGeo, manifoldMat);
+  // Inverted U-Frame Aluminum Spray Gantry above the 30x30 cm open top
+  const gantryMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.82, roughness: 0.28 });
+  const manifoldMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.78, roughness: 0.25 });
+
+  const gantryHeight = 0.22;
+  [-HALF_TANK + 0.04, HALF_TANK - 0.04].forEach(gx => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, gantryHeight, 10), gantryMat);
+    post.position.set(gx, TANK_TOP_Y + gantryHeight / 2 - 0.02, 0);
+    slopeGroup.add(post);
+  });
+
+  const manifoldBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, MAKET_SIZE, 16), manifoldMat);
   manifoldBar.rotation.z = Math.PI / 2;
-  manifoldBar.position.set(0, 2.78, 0);
+  manifoldBar.position.set(0, TANK_TOP_Y + gantryHeight - 0.04, 0);
   slopeGroup.add(manifoldBar);
 
-  // 4 Brass Spray Nozzles pointing down
-  const nozzlePositions = [-1.8, -0.6, 0.6, 1.8];
+  // 3 Brass Spray Nozzles centered above the 30 cm flume span
+  const nozzleY = TANK_TOP_Y + gantryHeight - 0.09;
   rainMistCones = [];
-
-  nozzlePositions.forEach((nx) => {
-    // Nozzle head
-    const nozGeo = new THREE.CylinderGeometry(0.02, 0.03, 0.08, 12);
-    const nozMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9 });
-    const noz = new THREE.Mesh(nozGeo, nozMat);
-    noz.position.set(nx, 2.72, 0);
+  [-0.75, 0.0, 0.75].forEach(nx => {
+    const noz = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.016, 0.024, 0.06, 12),
+      new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.88, roughness: 0.22 })
+    );
+    noz.position.set(nx, nozzleY, 0);
     slopeGroup.add(noz);
 
-    // Animated Translucent Mist Spray Cone
-    const mistGeo = new THREE.ConeGeometry(0.55, 1.6, 16, 1, true);
-    const mistMat = new THREE.MeshBasicMaterial({
-      color: 0x7dd3fc,
-      transparent: true,
-      opacity: 0.22,
-      side: THREE.DoubleSide,
-      depthWrite: false
-    });
-    const mistCone = new THREE.Mesh(mistGeo, mistMat);
-    mistCone.position.set(nx, 1.9, 0);
+    const mistCone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.38, 1.15, 16, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.08,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    mistCone.position.set(nx, nozzleY - 0.58, 0);
     mistCone.visible = false;
     slopeGroup.add(mistCone);
     rainMistCones.push(mistCone);
   });
 
-  // Dynamic Falling Rain Drops
-  const count = 450;
+  // Crisp Falling Raindrop Streaks (LineSegments inside 30x30x30 cm interior)
+  const count = 280;
   rainGeometry = new THREE.BufferGeometry();
-  const positions = new Float32Array(count * 3);
+  const positions = new Float32Array(count * 6);
+  const streakLen = 0.14;
 
-  for (let i = 0; i < count * 3; i += 3) {
-    positions[i] = (Math.random() - 0.5) * 5.2;
-    positions[i + 1] = Math.random() * 2.4 + 0.6;
-    positions[i + 2] = (Math.random() - 0.5) * 2.3;
+  for (let i = 0; i < count; i++) {
+    const idx = i * 6;
+    const rx = (Math.random() - 0.5) * (INNER_HALF * 2 - 0.12);
+    const ry = 0.85 + Math.random() * 2.25;
+    const rz = (Math.random() - 0.5) * (INNER_HALF * 2 - 0.12);
+    positions[idx] = rx;
+    positions[idx + 1] = ry;
+    positions[idx + 2] = rz;
+    positions[idx + 3] = rx + 0.015;
+    positions[idx + 4] = ry - streakLen;
+    positions[idx + 5] = rz;
   }
 
   rainGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({
-    color: 0x38bdf8,
-    size: 0.045,
+  rainParticles = new THREE.LineSegments(rainGeometry, new THREE.LineBasicMaterial({
+    color: 0x7dd3fc,
     transparent: true,
-    opacity: 0.8
-  });
-
-  rainParticles = new THREE.Points(rainGeometry, mat);
+    opacity: 0.72
+  }));
   rainParticles.visible = false;
   slopeGroup.add(rainParticles);
 }
 
-// Camera View Presets with Smooth Transition
+// Camera View Presets with Smooth Transition for 30x30x30 cm Cube
 function setCameraView(preset) {
   let targetPos, targetLook;
   if (preset === 'iso') {
-    targetPos = new THREE.Vector3(7.5, 4.8, 7.5);
-    targetLook = new THREE.Vector3(0, 1.2, 0);
+    targetPos = new THREE.Vector3(4.15, 2.75, 4.95);
+    targetLook = new THREE.Vector3(0.05, 1.42, 0);
   } else if (preset === 'front') {
-    // Cross-section view directly through the transparent front acrylic wall!
-    targetPos = new THREE.Vector3(0, 1.4, 6.2);
-    targetLook = new THREE.Vector3(0, 1.4, 0);
+    targetPos = new THREE.Vector3(0, 1.50, 5.05);
+    targetLook = new THREE.Vector3(0, 1.50, 0);
   } else if (preset === 'top') {
-    targetPos = new THREE.Vector3(0, 7.8, 0.2);
-    targetLook = new THREE.Vector3(0, 1.2, 0);
-  } else if (preset === 'sensor') {
-    targetPos = new THREE.Vector3(0.5, 2.6, 2.7);
-    targetLook = new THREE.Vector3(0.1, 1.8, 0.3);
+    targetPos = new THREE.Vector3(0, 5.65, 0.20);
+    targetLook = new THREE.Vector3(0, 1.40, 0);
   }
 
   if (targetPos && targetLook) {
@@ -1937,14 +2961,10 @@ function setCameraView(preset) {
   }
 
   // Update button active styling
-  ['btn-view-iso', 'btn-view-front', 'btn-view-top', 'btn-view-sensor'].forEach(id => {
+  ['btn-view-iso', 'btn-view-front', 'btn-view-top'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
-    if (id === `btn-view-${preset}`) {
-      el.className = 'px-2 py-0.5 rounded bg-sky-700 text-white text-[11px] font-medium transition';
-    } else {
-      el.className = 'px-2 py-0.5 rounded hover:bg-slate-800 text-slate-300 text-[11px] font-medium transition';
-    }
+    el.classList.toggle('is-active', id === `btn-view-${preset}`);
   });
 }
 
@@ -1958,26 +2978,28 @@ function setupCameraControls() {
   const btnTop = document.getElementById('btn-view-top');
   if (btnTop) btnTop.addEventListener('click', () => setCameraView('top'));
 
-  const btnSensor = document.getElementById('btn-view-sensor');
-  if (btnSensor) btnSensor.addEventListener('click', () => setCameraView('sensor'));
-
   const btnAcrylic = document.getElementById('btn-toggle-acrylic');
   if (btnAcrylic) {
     btnAcrylic.addEventListener('click', () => {
       state.acrylicMode = (state.acrylicMode + 1) % 3;
+      const acrylicLabel = document.getElementById('acrylic-label');
       if (state.acrylicMode === 0) {
-        btnAcrylic.textContent = '💎 Akrilik: HD';
-        btnAcrylic.className = 'px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400 text-[11px] font-medium transition';
+        if (acrylicLabel) acrylicLabel.textContent = 'Akrilik: HD';
+        btnAcrylic.classList.remove('is-active');
         if (acrylicTankGroup) acrylicTankGroup.visible = true;
-        acrylicMaterials.forEach(m => { m.opacity = 0.94; m.transmission = 0.95; });
+        acrylicMaterials.forEach(m => {
+          m.opacity = m.userData.hdOpacity ?? 0.13;
+        });
       } else if (state.acrylicMode === 1) {
-        btnAcrylic.textContent = '🔎 Akrilik: X-Ray';
-        btnAcrylic.className = 'px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-purple-400 text-[11px] font-medium transition';
+        if (acrylicLabel) acrylicLabel.textContent = 'Akrilik: X-Ray';
+        btnAcrylic.classList.add('is-active');
         if (acrylicTankGroup) acrylicTankGroup.visible = true;
-        acrylicMaterials.forEach(m => { m.opacity = 0.25; m.transmission = 0.99; });
+        acrylicMaterials.forEach(m => {
+          m.opacity = m.userData.xrayOpacity ?? 0.03;
+        });
       } else {
-        btnAcrylic.textContent = '🪵 Tanpa Akrilik';
-        btnAcrylic.className = 'px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 text-[11px] font-medium transition';
+        if (acrylicLabel) acrylicLabel.textContent = 'Tanpa Akrilik';
+        btnAcrylic.classList.add('is-active');
         if (acrylicTankGroup) acrylicTankGroup.visible = false;
       }
     });
@@ -1988,9 +3010,9 @@ function setupCameraControls() {
     let labelsVisible = true;
     btnLabels.addEventListener('click', () => {
       labelsVisible = !labelsVisible;
-      btnLabels.textContent = labelsVisible ? '🏷️ Label: On' : '🏷️ Label: Off';
-      btnLabels.classList.toggle('text-sky-300', labelsVisible);
-      btnLabels.classList.toggle('text-slate-400', !labelsVisible);
+      const labelsLabel = document.getElementById('labels-label');
+      if (labelsLabel) labelsLabel.textContent = labelsVisible ? 'Label: On' : 'Label: Off';
+      btnLabels.classList.toggle('is-active', labelsVisible);
       sensorSprites.forEach(sprite => { sprite.visible = labelsVisible; });
     });
   }
@@ -1998,7 +3020,7 @@ function setupCameraControls() {
 
 function onWindowResize() {
   const container = document.getElementById('three-container');
-  if (!container || !renderer || !camera) return;
+  if (!container || !renderer || !camera || container.clientWidth === 0 || container.clientHeight === 0) return;
   camera.aspect = container.clientWidth / container.clientHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(container.clientWidth, container.clientHeight);
@@ -2015,51 +3037,98 @@ function animate() {
   if (state.cameraTarget) {
     camera.position.lerp(state.cameraTarget.pos, 0.08);
     controls.target.lerp(state.cameraTarget.look, 0.08);
-    if (camera.position.distanceTo(state.cameraTarget.pos) < 0.05) {
+    if (
+      camera.position.distanceTo(state.cameraTarget.pos) < 0.05 &&
+      controls.target.distanceTo(state.cameraTarget.look) < 0.05
+    ) {
       state.cameraTarget = null;
     }
   }
 
-  if (slopeGroup) {
-    // Physical tilting from inclinometer telemetry (Pitch & Roll)
-    const targetPitch = THREE.MathUtils.degToRad(state.pitch);
-    const targetRoll = THREE.MathUtils.degToRad(state.roll);
+  if (slopeGroup && slidingSoilWedge) {
+    // Pastikan kotak akrilik 30x30x30 cm tetap rata di atas meja uji; hanya massa tanah & probe MPU yang bergerak
+    slopeGroup.rotation.set(0, 0, 0);
 
-    slopeGroup.rotation.z = THREE.MathUtils.lerp(slopeGroup.rotation.z, targetPitch, 0.1);
-    slopeGroup.rotation.x = THREE.MathUtils.lerp(slopeGroup.rotation.x, targetRoll, 0.1);
+    const excessPitch = Math.max(0, state.pitch - 2.0);
+    const targetRollRad = THREE.MathUtils.degToRad(state.roll * 0.35);
 
-    // Geotechnical Failure Simulation within the Acrylic Aquarium
     if (state.status === 'BAHAYA') {
-      // Rotational shear collapse: upper wedge slips along circular arc!
-      slidingSoilWedge.position.x = THREE.MathUtils.lerp(slidingSoilWedge.position.x, 0.35, 0.08);
-      slidingSoilWedge.position.y = THREE.MathUtils.lerp(slidingSoilWedge.position.y, 1.55, 0.08);
-      slidingSoilWedge.rotation.z = THREE.MathUtils.lerp(slidingSoilWedge.rotation.z, -0.22, 0.08);
+      const targetRotZ = -THREE.MathUtils.degToRad(Math.min(24, Math.max(12, excessPitch)));
+      slidingSoilWedge.position.x = THREE.MathUtils.lerp(slidingSoilWedge.position.x, WEDGE_REST.x + 0.41, 0.08);
+      slidingSoilWedge.position.y = THREE.MathUtils.lerp(slidingSoilWedge.position.y, WEDGE_REST.y - 0.20, 0.08);
+      slidingSoilWedge.rotation.z = THREE.MathUtils.lerp(slidingSoilWedge.rotation.z, targetRotZ, 0.08);
+      slidingSoilWedge.rotation.x = THREE.MathUtils.lerp(slidingSoilWedge.rotation.x, targetRollRad, 0.08);
       failureTensionCrack.visible = true;
+      failureTensionCrack.scale.set(1, 1, 1);
     } else if (state.status === 'WASPADA') {
-      // Micro-shear creep displacement
-      slidingSoilWedge.position.x = THREE.MathUtils.lerp(slidingSoilWedge.position.x, -0.20, 0.05);
-      slidingSoilWedge.position.y = THREE.MathUtils.lerp(slidingSoilWedge.position.y, 1.80, 0.05);
-      slidingSoilWedge.rotation.z = THREE.MathUtils.lerp(slidingSoilWedge.rotation.z, -0.05, 0.05);
-      failureTensionCrack.visible = (Math.sin(time * 6) > 0);
+      const targetRotZ = -THREE.MathUtils.degToRad(Math.min(11, Math.max(3, excessPitch * 0.72)));
+      slidingSoilWedge.position.x = THREE.MathUtils.lerp(slidingSoilWedge.position.x, WEDGE_REST.x + 0.13, 0.05);
+      slidingSoilWedge.position.y = THREE.MathUtils.lerp(slidingSoilWedge.position.y, WEDGE_REST.y - 0.05, 0.05);
+      slidingSoilWedge.rotation.z = THREE.MathUtils.lerp(slidingSoilWedge.rotation.z, targetRotZ, 0.05);
+      slidingSoilWedge.rotation.x = THREE.MathUtils.lerp(slidingSoilWedge.rotation.x, targetRollRad, 0.05);
+      failureTensionCrack.visible = true;
+      failureTensionCrack.scale.set(1, 0.65, 1);
     } else {
-      // Stable resting state
-      slidingSoilWedge.position.x = THREE.MathUtils.lerp(slidingSoilWedge.position.x, -0.35, 0.1);
-      slidingSoilWedge.position.y = THREE.MathUtils.lerp(slidingSoilWedge.position.y, 1.85, 0.1);
-      slidingSoilWedge.rotation.z = THREE.MathUtils.lerp(slidingSoilWedge.rotation.z, 0, 0.1);
+      const targetRotZ = -THREE.MathUtils.degToRad(Math.min(5, excessPitch * 0.45));
+      slidingSoilWedge.position.x = THREE.MathUtils.lerp(slidingSoilWedge.position.x, WEDGE_REST.x, 0.1);
+      slidingSoilWedge.position.y = THREE.MathUtils.lerp(slidingSoilWedge.position.y, WEDGE_REST.y, 0.1);
+      slidingSoilWedge.rotation.z = THREE.MathUtils.lerp(slidingSoilWedge.rotation.z, targetRotZ, 0.1);
+      slidingSoilWedge.rotation.x = THREE.MathUtils.lerp(slidingSoilWedge.rotation.x, targetRollRad, 0.1);
       failureTensionCrack.visible = false;
+    }
+
+    // Dynamic wet soil saturation sheen based on Volumetric Water Content (VWC)
+    const wetness = state.moisture / 100;
+    if (slidingSoilWedge.material) {
+      slidingSoilWedge.material.roughness = THREE.MathUtils.lerp(slidingSoilWedge.material.roughness, 0.88 - wetness * 0.44, 0.06);
+    }
+    if (subsoilMesh && subsoilMesh.material) {
+      subsoilMesh.material.roughness = THREE.MathUtils.lerp(subsoilMesh.material.roughness, 0.90 - wetness * 0.38, 0.06);
+    }
+
+    // Animate tumbling debris boulders along the lower toe slope during creep/collapse
+    if (debrisClods.length > 0) {
+      const hasWall = Boolean(retainingWallGroup && retainingWallGroup.visible);
+      const maxAdvance = state.status === 'BAHAYA' ? (hasWall ? 0.36 : 0.72) : (state.status === 'WASPADA' ? 0.20 : 0);
+      const isActive = state.status === 'BAHAYA' || state.status === 'WASPADA';
+      debrisClods.forEach(clod => {
+        clod.visible = isActive;
+        if (isActive) {
+          const cycle = (time * clod.userData.speed + clod.userData.phase) % 1.0;
+          const cx = clod.userData.restX + cycle * maxAdvance;
+          const cy = getShearSurfaceY(cx, clod.userData.restZ) + 0.022;
+          clod.position.set(cx, cy, clod.userData.restZ);
+          clod.rotation.z -= delta * (state.status === 'BAHAYA' ? 6.5 : 2.2);
+          clod.rotation.x += delta * 1.4;
+        }
+      });
+    }
+
+    // Keep MPU-6050 jumper cable anchored to capsule when soil wedge shifts
+    if (mpuWire) {
+      const currentAnchor = getMpuAnchorInSlope();
+      if (currentAnchor.distanceTo(lastMpuAnchor) > 0.015) {
+        const nextCurve = new THREE.CatmullRomCurve3(getMpuWireCurvePoints(currentAnchor));
+        const oldGeo = mpuWire.geometry;
+        mpuWire.geometry = new THREE.TubeGeometry(nextCurve, 28, 0.0055, 8, false);
+        oldGeo.dispose();
+        lastMpuAnchor.copy(currentAnchor);
+      }
     }
   }
 
-  // Groundwater Saturation Level & Piezometer Tube height
+  // Groundwater Saturation Level, Piezometer Column & Benchtop Catch Beaker
   if (groundwaterMesh) {
-    const targetWaterY = 0.22 + (state.moisture / 100) * 0.45;
-    groundwaterMesh.position.y = THREE.MathUtils.lerp(groundwaterMesh.position.y, targetWaterY, 0.05);
-    groundwaterMesh.scale.y = 0.8 + (state.moisture / 100) * 0.8;
+    const targetWaterScale = 0.20 + (state.moisture / 100) * 0.80;
+    groundwaterMesh.scale.y = THREE.MathUtils.lerp(groundwaterMesh.scale.y, targetWaterScale, 0.05);
   }
   if (piezometerFluid) {
-    const targetScale = 0.4 + (state.moisture / 100) * 1.8;
+    const targetScale = 0.14 + (state.moisture / 100) * 1.48;
     piezometerFluid.scale.y = THREE.MathUtils.lerp(piezometerFluid.scale.y, targetScale, 0.05);
-    piezometerFluid.position.y = 0.5 + (state.moisture / 100) * 0.65;
+  }
+  if (beakerWaterMesh) {
+    const targetBeaker = Math.min(0.95, 0.18 + (state.moisture / 100) * 0.42 + (state.rain / 100) * 0.30);
+    beakerWaterMesh.scale.y = THREE.MathUtils.lerp(beakerWaterMesh.scale.y, targetBeaker, 0.04);
   }
 
   // LED Beacon on MPU-6050 & ESP32 Blue Telemetry LED
@@ -2076,20 +3145,26 @@ function animate() {
     }
   }
   if (esp32LedBlue) {
-    esp32LedBlue.visible = (Math.sin(time * 10) > -0.2); // Blinking telemetry transmission
+    esp32LedBlue.visible = (Math.sin(time * 10) > -0.2);
   }
   if (sirenStrobeLight && sirenBeaconMesh) {
-    if (state.status === 'BAHAYA') {
-      const strobe = Math.sin(time * 16) > 0 ? 3.5 : 0.2;
+    if (state.sirenMode === 'LANDSLIDE_DANGER') {
+      const strobe = Math.sin(time * 16) > 0 ? 3.5 : 0.25;
+      sirenStrobeLight.color.setHex(0xef4444);
       sirenStrobeLight.intensity = strobe;
       sirenBeaconMesh.material.color.setHex(strobe > 1 ? 0xffffff : 0xef4444);
+    } else if (state.sirenMode === 'RAIN_CAUTION') {
+      const pulse = Math.sin(time * 5) > 0 ? 1.8 : 0.15;
+      sirenStrobeLight.color.setHex(0xf59e0b);
+      sirenStrobeLight.intensity = pulse;
+      sirenBeaconMesh.material.color.setHex(pulse > 1 ? 0xfbbf24 : 0xd97706);
     } else {
       sirenStrobeLight.intensity = 0;
       sirenBeaconMesh.material.color.setHex(0xef4444);
     }
   }
 
-  // Rain particles & mist animation
+  // Falling rain streaks & mist cones inside 30x30x30 cm interior
   const isRaining = state.rain > 0;
   if (rainParticles) rainParticles.visible = isRaining;
   rainMistCones.forEach(cone => {
@@ -2102,9 +3177,16 @@ function animate() {
 
   if (rainParticles && isRaining) {
     const pos = rainGeometry.attributes.position.array;
-    for (let i = 1; i < pos.length; i += 3) {
-      pos[i] -= 0.12 * (state.rain / 50 + 0.5);
-      if (pos[i] < 0.35) pos[i] = 2.75 + Math.random() * 0.4;
+    const dropSpeed = 0.095 * (state.rain / 50 + 0.55);
+    const streakLen = 0.14;
+    for (let i = 0; i < pos.length; i += 6) {
+      pos[i + 1] -= dropSpeed;
+      pos[i + 4] -= dropSpeed;
+      if (pos[i + 4] < 0.72) {
+        const ny = 2.95 + Math.random() * 0.24;
+        pos[i + 1] = ny;
+        pos[i + 4] = ny - streakLen;
+      }
     }
     rainGeometry.attributes.position.needsUpdate = true;
   }
@@ -2204,57 +3286,270 @@ function updateChart() {
 // ==========================================
 // 3. CLASSIFICATION & EVALUATION
 // ==========================================
-function evaluateSystemStatus() {
-  const prevStatus = state.status;
+function evaluateMLComparison(th = computeAdaptiveThresholds()) {
+  const { pitch, moisture, rain, rainDuration, vibration } = state;
 
-  if (state.pitch >= 15.0 || (state.moisture > 82 && state.pitch >= 9.0) || state.vibration > 0.6) {
-    state.status = 'BAHAYA';
-  } else if (state.pitch >= 6.0 || state.moisture >= 65 || state.rain > 50) {
-    state.status = 'WASPADA';
-  } else {
-    state.status = 'AMAN';
+  // Ensemble 5 Decision Trees (Random Forest Adaptif terhadap Site Profile + Durasi Hujan)
+  const treeVotes = [
+    // Tree 1: Kemiringan & deformasi geser terhadap batas kritis lokasi
+    pitch >= th.critPitch * 0.96 ? 'BAHAYA' : pitch >= th.warnPitch * 0.95 ? 'WASPADA' : 'AMAN',
+    // Tree 2: Interaksi saturasi pori + kemiringan + kondisi tanah lokasi
+    (moisture >= th.critMoist && pitch >= th.warnPitch) || pitch >= th.critPitch
+      ? 'BAHAYA'
+      : (moisture >= th.warnMoist && pitch >= th.warnPitch * 0.75) || moisture >= th.critMoist * 0.92
+        ? 'WASPADA'
+        : 'AMAN',
+    // Tree 3: Getaran seismik & durasi hujan lebat >= 3 jam
+    vibration >= th.critVibration || (vibration >= th.critVibration * 0.65 && moisture >= th.critMoist)
+      ? 'BAHAYA'
+      : (rain >= th.heavyRainThreshold && rainDuration >= th.rainDurationLimit) || vibration >= 0.08
+        ? 'WASPADA'
+        : 'AMAN',
+    // Tree 4: Infiltrasi hujan > 3 jam & kejenuhan pori kritis
+    (moisture >= th.critMoist && pitch >= th.warnPitch + 1.5) || (rainDuration >= 4.0 && moisture >= th.critMoist && pitch >= th.warnPitch)
+      ? 'BAHAYA'
+      : moisture >= th.warnMoist || (rain >= th.heavyRainThreshold && rainDuration >= th.rainDurationLimit)
+        ? 'WASPADA'
+        : 'AMAN',
+    // Tree 5: Aturan terpadu adaptif site + jarak aman 2H
+    pitch >= th.critPitch || vibration >= th.critVibration || (moisture >= th.critMoist && pitch >= th.warnPitch + 2.0)
+      ? 'BAHAYA'
+      : pitch >= th.warnPitch || moisture >= th.warnMoist || (rain >= th.heavyRainThreshold && rainDuration >= th.rainDurationLimit) || rain > 55
+        ? 'WASPADA'
+        : 'AMAN'
+  ];
+
+  const counts = { AMAN: 0, WASPADA: 0, BAHAYA: 0 };
+  treeVotes.forEach(vote => { counts[vote]++; });
+
+  let rfStatus = 'AMAN';
+  if (counts.BAHAYA >= counts.WASPADA && counts.BAHAYA >= counts.AMAN) {
+    rfStatus = 'BAHAYA';
+  } else if (counts.WASPADA >= counts.AMAN) {
+    rfStatus = 'WASPADA';
   }
 
-  if (prevStatus !== state.status) {
+  const consensusRatio = counts[rfStatus] / treeVotes.length;
+  const rfConfidence = (82 + consensusRatio * 15.4).toFixed(1);
+
+  // Baseline Pembanding: Aturan Ambang Statis Global (15.0° / 70% / 0.60g tanpa kalibrasi lokasi & durasi 3 jam)
+  let baseStatus = 'AMAN';
+  if (pitch >= 15.0 || vibration > 0.6) {
+    baseStatus = 'BAHAYA';
+  } else if (pitch >= 6.0 || moisture >= 70 || rain > 55) {
+    baseStatus = 'WASPADA';
+  }
+
+  return { rfStatus, rfConfidence, baseStatus };
+}
+
+function getStatusColorClass(status) {
+  if (status === 'BAHAYA') return 'text-rose-400 font-bold';
+  if (status === 'WASPADA') return 'text-amber-400 font-bold';
+  return 'text-emerald-400 font-bold';
+}
+
+function evaluateSystemStatus() {
+  const prevStatus = state.status;
+  const prevSirenMode = state.sirenMode;
+  const th = computeAdaptiveThresholds();
+
+  const isHeavyRain3h = state.rain >= th.heavyRainThreshold && state.rainDuration >= th.rainDurationLimit;
+
+  if (
+    state.pitch >= th.critPitch ||
+    (state.moisture >= th.critMoist && state.pitch >= th.warnPitch + 2.0) ||
+    state.vibration >= th.critVibration
+  ) {
+    state.status = 'BAHAYA';
+    state.sirenMode = 'LANDSLIDE_DANGER';
+  } else if (
+    isHeavyRain3h ||
+    state.pitch >= th.warnPitch ||
+    state.moisture >= th.warnMoist ||
+    state.rain > 55
+  ) {
+    state.status = 'WASPADA';
+    state.sirenMode = isHeavyRain3h ? 'RAIN_CAUTION' : 'WARNING_BEEP';
+  } else {
+    state.status = 'AMAN';
+    state.sirenMode = 'NONE';
+  }
+
+  state.landslideType = predictLandslideType(th);
+
+  if (prevStatus !== state.status || prevSirenMode !== state.sirenMode) {
+    const loc = state.siteConfig.locationName;
+    const destana = state.siteConfig.destanaName;
+
     if (state.status === 'BAHAYA') {
-      addIncident('P1', `BAHAYA: Deformasi geser lereng terkonfirmasi! (Pitch: ${state.pitch.toFixed(1)}°, Getar: ${state.vibration.toFixed(2)}g)`);
-      SoundEngine.triggerLandslideRumble(1.0);  // Suara Gemuruh Runtuhan Tanah
-      SoundEngine.playESP32Buzzer('critical'); // Alarm Sensor di Alat ESP32
-      SoundEngine.updateSiren('BAHAYA');       // Sirene Alarm Evakuasi
+      addIncident(
+        'P1',
+        `[SIRINE LONGSOR + SMS ${destana}] BAHAYA di ${loc}: Potensi ${state.landslideType}! Pitch ${state.pitch.toFixed(1)}° (Batas >${th.critPitch}°), Getar ${state.vibration.toFixed(2)}g. Evakuasi segera!`
+      );
+      SoundEngine.triggerLandslideRumble(1.0);
+      SoundEngine.playESP32Buzzer('critical');
+      SoundEngine.updateSiren('LANDSLIDE_DANGER');
+      if (state.leadTimeSeconds === 0) state.leadTimeSeconds = 1;
+    } else if (state.status === 'WASPADA' && state.sirenMode === 'RAIN_CAUTION') {
+      addIncident(
+        'P2',
+        `[SIRINE HUJAN + SMS ${destana}] HATI-HATI di ${loc}: Hujan lebat ${state.rain}% berlangsung ${state.rainDuration.toFixed(1)} jam (>=3 jam). Waspada retakan awal (${state.landslideType}).`
+      );
+      SoundEngine.triggerLandslideRumble(0.35);
+      SoundEngine.updateSiren('RAIN_CAUTION');
+      if (state.leadTimeSeconds === 0) state.leadTimeSeconds = 1;
     } else if (state.status === 'WASPADA') {
-      addIncident('P2', `WASPADA: Tingkat kejenuhan tanah melampaui ambang batas (${state.moisture}%) dan terdeteksi deformasi mikro.`);
-      SoundEngine.triggerLandslideRumble(0.45); // Suara Retakan Mikro Tanah
-      SoundEngine.playESP32Buzzer('warning');  // Beep Peringatan Sensor di Alat
-      SoundEngine.updateSiren('WASPADA');      // Peringatan Intermiten
-      state.leadTimeSeconds = 1;
+      addIncident(
+        'P2',
+        `[SMS ${destana}] WASPADA di ${loc}: Kelembapan ${state.moisture}% (Batas >${th.warnMoist}%) / Pitch ${state.pitch.toFixed(1)}°. Terdeteksi gejala ${state.landslideType}.`
+      );
+      SoundEngine.triggerLandslideRumble(0.45);
+      SoundEngine.playESP32Buzzer('warning');
+      SoundEngine.updateSiren('WARNING_BEEP');
+      if (state.leadTimeSeconds === 0) state.leadTimeSeconds = 1;
     } else if (state.status === 'AMAN') {
-      addIncident('INFO', `STATUS NORMAL: Lereng maket stabil kembali (Pitch: ${state.pitch.toFixed(1)}°).`);
+      addIncident('INFO', `STATUS NORMAL (${loc}): Lereng kembali stabil (Pitch: ${state.pitch.toFixed(1)}°). Sirine dimatikan.`);
       SoundEngine.playESP32Buzzer('info');
-      SoundEngine.updateSiren('AMAN');
+      SoundEngine.updateSiren('NONE');
       state.leadTimeSeconds = 0;
     }
   }
 
   if (rainParticles) rainParticles.visible = state.rain > 0;
-  updateDOMUI();
+  updateDOMUI(th);
 }
 
-function updateDOMUI() {
+function updateDOMUI(th = computeAdaptiveThresholds()) {
+  const cfg = state.siteConfig;
+
   document.getElementById('val-pitch').textContent = `${state.pitch.toFixed(1)}°`;
   document.getElementById('val-roll').textContent = `${state.roll.toFixed(1)}°`;
   document.getElementById('val-moisture').textContent = `${state.moisture}%`;
   document.getElementById('bar-moisture').style.width = `${state.moisture}%`;
   document.getElementById('val-rain').textContent = `${state.rain}%`;
+  document.getElementById('val-rain-duration').textContent = `${state.rainDuration.toFixed(1)}j`;
   document.getElementById('val-vibe').textContent = `${state.vibration.toFixed(2)}g`;
+  document.getElementById('val-leadtime').textContent = `${state.leadTimeSeconds}s`;
 
-  const mPitch = document.getElementById('modal-pitch-val');
-  if (mPitch) mPitch.textContent = `Pitch: ${state.pitch.toFixed(1)}° | Roll: ${state.roll.toFixed(1)}°`;
-  const mMoist = document.getElementById('modal-moist-val');
-  if (mMoist) mMoist.textContent = `${state.moisture}%`;
+  // Update adaptive site labels & thresholds on header & telemetry strip
+  const headerSummary = document.getElementById('header-site-summary');
+  if (headerSummary) {
+    headerSummary.innerHTML = `Lokasi: <strong class="text-slate-200 font-medium">${cfg.locationName}</strong> &bull; ${th.soil.shortLabel} (${cfg.slopeAngle}°) &bull; ${cfg.destanaName}`;
+  }
+  const critPitchEl = document.getElementById('val-crit-pitch-limit');
+  if (critPitchEl) critPitchEl.textContent = `>${th.critPitch.toFixed(1)}°`;
+  const soilLabelEl = document.getElementById('val-soil-type-label');
+  if (soilLabelEl) soilLabelEl.textContent = th.soil.shortLabel;
+  const critMoistEl = document.getElementById('val-crit-moist-limit');
+  if (critMoistEl) critMoistEl.textContent = `>${th.warnMoist}% / ${th.critMoist}%`;
+
+  const badgeRainDur = document.getElementById('badge-rain-duration');
+  if (badgeRainDur) {
+    if (state.rain >= th.heavyRainThreshold && state.rainDuration >= th.rainDurationLimit) {
+      badgeRainDur.textContent = 'HUJAN >=3 JAM';
+      badgeRainDur.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-950/80 text-amber-300 border border-amber-700';
+    } else if (state.rain > 0) {
+      badgeRainDur.textContent = state.rain >= th.heavyRainThreshold ? 'HUJAN LEBAT' : 'GERIMIS';
+      badgeRainDur.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono bg-sky-950/80 text-sky-300 border border-sky-800';
+    } else {
+      badgeRainDur.textContent = 'KERING';
+      badgeRainDur.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#0b0f17] text-slate-400 border border-[#1e2636]';
+    }
+  }
 
   const tiltRate = (state.status === 'BAHAYA') ? '2.45°/s' : (state.status === 'WASPADA') ? '0.40°/s' : '0.04°/s';
   document.getElementById('val-tilt-rate').textContent = tiltRate;
   document.getElementById('val-spray-status').textContent = state.rain > 0 ? `Aktif (${state.rain}%)` : 'Off';
+
+  const mlResult = evaluateMLComparison(th);
+  const valConfEl = document.getElementById('val-confidence');
+  if (valConfEl) {
+    valConfEl.textContent = `${mlResult.rfConfidence}%`;
+    valConfEl.className = getStatusColorClass(mlResult.rfStatus);
+  }
+
+  const mlRfEl = document.getElementById('ml-rf-pred');
+  mlRfEl.textContent = `${mlResult.rfStatus} (${mlResult.rfConfidence}%)`;
+  mlRfEl.className = getStatusColorClass(mlResult.rfStatus);
+
+  const mlBaseEl = document.getElementById('ml-base-pred');
+  mlBaseEl.textContent = mlResult.baseStatus;
+  mlBaseEl.className = getStatusColorClass(mlResult.baseStatus);
+
+  // Sync HUD & 2D Schematic site indicators
+  const hudSiteName = document.getElementById('hud-site-name');
+  if (hudSiteName) hudSiteName.textContent = cfg.locationName;
+  const hudSiteSoil = document.getElementById('hud-site-soil');
+  if (hudSiteSoil) hudSiteSoil.textContent = `${th.soil.shortLabel} (${cfg.slopeAngle}°)`;
+  const hud2H = document.getElementById('hud-2h-status');
+  if (hud2H) {
+    hud2H.textContent = th.isWithinDangerZone
+      ? `Rumah ${cfg.houseDistance}m (< 2H: ${th.safeDistance}m - RAWAN)`
+      : `Rumah ${cfg.houseDistance}m (≥ 2H: ${th.safeDistance}m - AMAN)`;
+    hud2H.className = th.isWithinDangerZone ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold';
+  }
+
+  const twodBadge = document.getElementById('twod-site-badge');
+  if (twodBadge) twodBadge.textContent = `${cfg.locationName} • ${th.soil.shortLabel} (${cfg.slopeAngle}°)`;
+  const svgWall = document.getElementById('svg-retaining-wall');
+  if (svgWall) svgWall.classList.toggle('hidden', !cfg.hasRetainingWall);
+  const svgVeg = document.getElementById('svg-vegetation');
+  if (svgVeg) svgVeg.classList.toggle('hidden', !cfg.hasDeepVegetation);
+  const svg2HLabel = document.getElementById('svg-2h-label');
+  if (svg2HLabel) {
+    svg2HLabel.textContent = `Batas Aman ≥ 2H (${th.safeDistance}m)`;
+    svg2HLabel.setAttribute('fill', th.isWithinDangerZone ? '#f59e0b' : '#10b981');
+  }
+  const svgHouseDistText = document.getElementById('svg-house-dist-text');
+  if (svgHouseDistText) {
+    svgHouseDistText.textContent = `Rumah ${cfg.houseDistance}m`;
+    svgHouseDistText.setAttribute('fill', th.isWithinDangerZone ? '#fca5a5' : '#86efac');
+  }
+  const svgHouse = document.getElementById('svg-house');
+  if (svgHouse) {
+    svgHouse.setAttribute('transform', th.isWithinDangerZone ? 'translate(454, 188)' : 'translate(518, 188)');
+    const roof = svgHouse.querySelector('polygon');
+    const body = svgHouse.querySelector('rect');
+    if (roof) roof.setAttribute('fill', th.isWithinDangerZone ? '#ef4444' : '#10b981');
+    if (body) body.setAttribute('stroke', th.isWithinDangerZone ? '#ef4444' : '#10b981');
+  }
+
+  // Sinkronkan telemetri live pada modal inspektor jika sedang terbuka
+  const modal = document.getElementById('device-modal');
+  if (modal && !modal.classList.contains('hidden')) {
+    const info = getSensorDetailsData(state.activeSensorKey);
+    document.getElementById('modal-sensor-telem').textContent = info.telemetry;
+  }
+
+  // Badge Tipe Longsor & Tipe Sirine pada Strip Triase
+  const badgeType = document.getElementById('badge-landslide-type');
+  if (badgeType) {
+    badgeType.textContent = `Pola: ${state.landslideType}`;
+    badgeType.className =
+      state.status === 'BAHAYA'
+        ? 'px-2 py-0.5 rounded bg-rose-950/70 text-rose-300 border border-rose-800/80 font-medium'
+        : state.status === 'WASPADA'
+          ? 'px-2 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-800/80 font-medium'
+          : 'px-2 py-0.5 rounded bg-[#0b0f17] text-slate-300 border border-[#1e2636] font-medium';
+  }
+
+  const badgeSiren = document.getElementById('badge-siren-type');
+  if (badgeSiren) {
+    if (state.sirenMode === 'LANDSLIDE_DANGER') {
+      badgeSiren.textContent = 'Sirine Longsor (Evakuasi)';
+      badgeSiren.className = 'px-2 py-0.5 rounded bg-rose-950/80 text-rose-300 border border-rose-700 font-medium';
+    } else if (state.sirenMode === 'RAIN_CAUTION') {
+      badgeSiren.textContent = 'Sirine Hujan (>=3j Hati-Hati)';
+      badgeSiren.className = 'px-2 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-700 font-medium';
+    } else if (state.sirenMode === 'WARNING_BEEP') {
+      badgeSiren.textContent = 'Beep Sensor P2';
+      badgeSiren.className = 'px-2 py-0.5 rounded bg-amber-950/50 text-amber-300 border border-amber-800/70 font-medium';
+    } else {
+      badgeSiren.textContent = 'Sirine: Standby';
+      badgeSiren.className = 'px-2 py-0.5 rounded bg-[#0b0f17] text-slate-400 border border-[#1e2636] font-medium';
+    }
+  }
 
   const cardAlert = document.getElementById('card-alert');
   const badgeP = document.getElementById('badge-alert-p');
@@ -2263,87 +3558,87 @@ function updateDOMUI() {
   const hudShear = document.getElementById('hud-shear-warning');
   const hudNode = document.getElementById('hud-node-status');
   const svgDot = document.getElementById('svg-node-dot');
+  const svgPulse = document.getElementById('svg-pulse-ring');
 
-  cardAlert.classList.remove('border-emerald-600/50', 'border-amber-500/60', 'border-rose-600/60');
+  cardAlert.classList.remove('border-amber-500/60', 'border-rose-500/70');
 
   if (state.status === 'BAHAYA') {
-    cardAlert.classList.add('border-rose-600/60');
-    badgeP.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-950 text-rose-400 border border-rose-800';
+    cardAlert.classList.add('border-rose-500/70');
+    badgeP.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-950/80 text-rose-400 border border-rose-800/80';
     badgeP.textContent = 'P1 - BAHAYA';
-    textAlert.className = 'text-xl lg:text-2xl font-bold text-rose-400 tracking-tight';
-    textAlert.textContent = 'KERUNTUHAN LERENG';
-    textDesc.textContent = 'Peringatan evakuasi: Bidang gelincir aktif runtuh.';
+    textAlert.className = 'text-xl font-semibold tracking-tight text-rose-400 leading-tight';
+    textAlert.textContent = state.landslideType.toUpperCase();
+    textDesc.textContent = `Evakuasi ${cfg.destanaName}: Bidang kritis terlampaui!`;
     hudShear.classList.remove('hidden');
     hudNode.textContent = 'NODE-01 (KRITIS)';
-    hudNode.className = 'text-rose-400 font-bold';
+    hudNode.className = 'text-rose-400 font-medium';
     if (svgDot) svgDot.setAttribute('fill', '#ef4444');
-
-    document.getElementById('ml-rf-pred').textContent = 'BAHAYA (97.1%)';
-    document.getElementById('ml-rf-pred').className = 'text-rose-400 font-bold';
-    document.getElementById('ml-base-pred').textContent = 'BAHAYA';
-    document.getElementById('ml-base-pred').className = 'text-rose-400 font-bold';
+    if (svgPulse) svgPulse.setAttribute('fill', '#ef4444');
   } else if (state.status === 'WASPADA') {
     cardAlert.classList.add('border-amber-500/60');
-    badgeP.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950 text-amber-400 border border-amber-800';
+    badgeP.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-950/80 text-amber-400 border border-amber-800/80';
     badgeP.textContent = 'P2 - WASPADA';
-    textAlert.className = 'text-xl lg:text-2xl font-bold text-amber-400 tracking-tight';
-    textAlert.textContent = 'PERINGATAN DINI';
-    textDesc.textContent = 'Infiltrasi air hujan tinggi, retakan mikro terbentuk.';
+    textAlert.className = 'text-xl font-semibold tracking-tight text-amber-400 leading-tight';
+    textAlert.textContent = state.sirenMode === 'RAIN_CAUTION' ? 'SIAGA HUJAN >=3 JAM' : 'PERINGATAN DINI';
+    textDesc.textContent =
+      state.sirenMode === 'RAIN_CAUTION'
+        ? `Aba-aba hati-hati (${cfg.locationName}): hujan lebat >=3 jam memicu retakan awal.`
+        : `Infiltrasi tinggi / deformasi awal (${state.landslideType}).`;
     hudShear.classList.add('hidden');
     hudNode.textContent = 'NODE-01 (WASPADA)';
-    hudNode.className = 'text-amber-400 font-bold';
+    hudNode.className = 'text-amber-400 font-medium';
     if (svgDot) svgDot.setAttribute('fill', '#f59e0b');
-
-    document.getElementById('ml-rf-pred').textContent = 'WASPADA (89.5%)';
-    document.getElementById('ml-rf-pred').className = 'text-amber-400 font-bold';
-    document.getElementById('ml-base-pred').textContent = 'WASPADA';
-    document.getElementById('ml-base-pred').className = 'text-amber-400 font-bold';
+    if (svgPulse) svgPulse.setAttribute('fill', '#f59e0b');
   } else {
-    cardAlert.classList.add('border-emerald-600/50');
-    badgeP.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950 text-emerald-400 border border-emerald-800';
+    badgeP.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-950/80 text-emerald-400 border border-emerald-800/80';
     badgeP.textContent = 'P0 - AMAN';
-    textAlert.className = 'text-xl lg:text-2xl font-bold text-emerald-400 tracking-tight';
+    textAlert.className = 'text-xl font-semibold tracking-tight text-emerald-400 leading-tight';
     textAlert.textContent = 'KONDISI STABIL';
-    textDesc.textContent = 'Tidak ada deformasi geser aktif.';
+    textDesc.textContent = `Tidak ada deformasi geser aktif (${cfg.locationName}).`;
     hudShear.classList.add('hidden');
     hudNode.textContent = 'NODE-01 (STABIL)';
-    hudNode.className = 'text-emerald-400 font-bold';
+    hudNode.className = 'text-emerald-400 font-medium';
     if (svgDot) svgDot.setAttribute('fill', '#10b981');
-
-    document.getElementById('ml-rf-pred').textContent = 'AMAN (96.8%)';
-    document.getElementById('ml-rf-pred').className = 'text-emerald-400 font-bold';
-    document.getElementById('ml-base-pred').textContent = 'AMAN';
-    document.getElementById('ml-base-pred').className = 'text-emerald-400 font-bold';
+    if (svgPulse) svgPulse.setAttribute('fill', '#10b981');
   }
 
   // Moisture indicator
   const mCond = document.getElementById('text-moisture-condition');
   const bMoist = document.getElementById('badge-soil-status');
-  if (state.moisture >= 75) {
-    mCond.textContent = 'Jenuh Air';
-    mCond.className = 'text-rose-400';
+  if (state.moisture >= th.critMoist) {
+    mCond.textContent = 'Jenuh Kritis';
+    mCond.className = 'text-rose-400 font-medium';
     bMoist.textContent = 'JENUH';
-    bMoist.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono bg-rose-950 text-rose-400 border border-rose-800';
-  } else if (state.moisture >= 55) {
+    bMoist.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono bg-rose-950/80 text-rose-400 border border-rose-800/80';
+  } else if (state.moisture >= th.warnMoist) {
     mCond.textContent = 'Mendekati Jenuh';
-    mCond.className = 'text-amber-400';
+    mCond.className = 'text-amber-400 font-medium';
     bMoist.textContent = 'LEMBAP';
-    bMoist.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-950 text-amber-400 border border-amber-800';
+    bMoist.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-950/80 text-amber-400 border border-amber-800/80';
   } else {
     mCond.textContent = 'Normal / Kering';
-    mCond.className = 'text-slate-200';
+    mCond.className = 'text-slate-200 font-medium';
     bMoist.textContent = 'OPTIMAL';
-    bMoist.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-sky-400 border border-slate-700';
+    bMoist.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#0b0f17] text-slate-300 border border-[#1e2636]';
   }
 
-  // Sync Slider values in UI
-  document.getElementById('slider-pitch').value = state.pitch;
+  // Sync Slider values in UI (hindari menimpa input yang sedang digeser user)
+  const sliderPitch = document.getElementById('slider-pitch');
+  const sliderMoist = document.getElementById('slider-moist');
+  const sliderRain = document.getElementById('slider-rain');
+  const sliderRainDur = document.getElementById('slider-rain-dur');
+  const sliderVibe = document.getElementById('slider-vibe');
+
+  if (document.activeElement !== sliderPitch) sliderPitch.value = state.pitch;
   document.getElementById('slider-pitch-val').textContent = `${state.pitch.toFixed(1)}°`;
-  document.getElementById('slider-moist').value = state.moisture;
+  if (document.activeElement !== sliderMoist) sliderMoist.value = state.moisture;
   document.getElementById('slider-moist-val').textContent = `${state.moisture}%`;
-  document.getElementById('slider-rain').value = state.rain;
+  if (document.activeElement !== sliderRain) sliderRain.value = state.rain;
   document.getElementById('slider-rain-val').textContent = `${state.rain}%`;
-  document.getElementById('slider-vibe').value = state.vibration;
+  if (sliderRainDur && document.activeElement !== sliderRainDur) sliderRainDur.value = state.rainDuration;
+  const sliderRainDurVal = document.getElementById('slider-rain-dur-val');
+  if (sliderRainDurVal) sliderRainDurVal.textContent = `${state.rainDuration.toFixed(1)}j`;
+  if (document.activeElement !== sliderVibe) sliderVibe.value = state.vibration;
   document.getElementById('slider-vibe-val').textContent = `${state.vibration.toFixed(2)}g`;
 }
 
@@ -2355,46 +3650,71 @@ function addIncident(severity, text) {
   const feed = document.getElementById('incident-feed');
   if (!feed) return;
 
+  const emptyMsg = feed.querySelector('[data-empty-log]');
+  if (emptyMsg) emptyMsg.remove();
+
   const now = new Date();
   const timeStr = now.toTimeString().split(' ')[0];
 
   const item = document.createElement('div');
-  item.className = 'p-2 rounded bg-[#090c14] border border-slate-800 flex items-start justify-between space-x-2 transition hover:border-slate-700';
+  item.className = 'p-2 rounded bg-[#0b0f17] border border-[#1e2636] flex items-start justify-between gap-2 transition-colors hover:border-[#2d394f]';
 
-  let badgeColor = 'bg-slate-800 text-sky-400 border-slate-700';
-  if (severity === 'P1') badgeColor = 'bg-rose-950 text-rose-400 border-rose-800';
-  if (severity === 'P2') badgeColor = 'bg-amber-950 text-amber-400 border-amber-800';
+  let badgeColor = 'bg-[#161d2b] text-slate-300 border-[#2d394f]';
+  if (severity === 'P1') badgeColor = 'bg-rose-950/80 text-rose-400 border-rose-800/80';
+  if (severity === 'P2') badgeColor = 'bg-amber-950/80 text-amber-400 border-amber-800/80';
 
-  item.innerHTML = `
-    <div class="flex-1">
-      <div class="flex items-center space-x-2 mb-0.5">
-        <span class="px-1 py-0.2 rounded text-[9px] font-mono font-bold border ${badgeColor}">${severity}</span>
-        <span class="text-[10px] font-mono text-slate-500">${timeStr}</span>
-      </div>
-      <p class="text-[11px] text-slate-300 leading-tight">${text}</p>
-    </div>
-    <button onclick="ackSingle(this)" class="px-1.5 py-0.5 text-[10px] font-medium rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 shrink-0">
-      Ack
-    </button>
-  `;
+  const body = document.createElement('div');
+  body.className = 'flex-1 min-w-0';
+
+  const meta = document.createElement('div');
+  meta.className = 'flex items-center gap-2 mb-0.5';
+
+  const badge = document.createElement('span');
+  badge.className = `px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold border ${badgeColor}`;
+  badge.textContent = severity;
+
+  const ts = document.createElement('span');
+  ts.className = 'text-[10px] font-mono tabular-nums text-slate-500';
+  ts.textContent = timeStr;
+
+  meta.appendChild(badge);
+  meta.appendChild(ts);
+
+  const msg = document.createElement('p');
+  msg.className = 'text-[11.5px] text-slate-300 leading-snug';
+  msg.textContent = text;
+
+  body.appendChild(meta);
+  body.appendChild(msg);
+
+  const ackBtn = document.createElement('button');
+  ackBtn.type = 'button';
+  ackBtn.className = 'px-2 py-0.5 text-[10px] font-medium rounded bg-[#161d2b] hover:bg-[#1e2738] text-slate-300 border border-[#2d394f] shrink-0 transition';
+  ackBtn.textContent = 'Ack';
+  ackBtn.addEventListener('click', () => ackSingle(ackBtn));
+
+  item.appendChild(body);
+  item.appendChild(ackBtn);
 
   feed.prepend(item);
   if (feed.children.length > 20) feed.removeChild(feed.lastChild);
 }
 
 function ackSingle(btn) {
-  btn.textContent = '✓ Ok';
+  btn.textContent = 'Ok';
   btn.classList.add('text-emerald-400', 'border-emerald-800');
   btn.disabled = true;
 }
 
-function acknowledgeCurrentAlert() {
-  addIncident('INFO', `Operator mengonfirmasi status peringatan ${state.status}.`);
-  closeDeviceModal();
-}
-
 function clearIncidentLog() {
-  document.getElementById('incident-feed').innerHTML = '';
+  const feed = document.getElementById('incident-feed');
+  if (!feed) return;
+  feed.innerHTML = '';
+  const empty = document.createElement('div');
+  empty.setAttribute('data-empty-log', 'true');
+  empty.className = 'panel-well p-3 text-center text-[11px] text-slate-400';
+  empty.textContent = 'Log dibersihkan. Node memantau secara aktif pada 50 Hz.';
+  feed.appendChild(empty);
 }
 
 
@@ -2402,34 +3722,52 @@ function clearIncidentLog() {
 // 5. SCENARIO PRESETS & AUTO LOOP
 // ==========================================
 function applyScenario(scenarioName) {
+  if (state.autoLoop) {
+    toggleAutoDemo();
+  }
   if (scenarioName === 'normal') {
     state.pitch = 2.0;
     state.roll = 0.5;
     state.moisture = 30;
     state.rain = 0;
+    state.rainDuration = 0.0;
     state.vibration = 0.02;
     state.leadTimeSeconds = 0;
   } else if (scenarioName === 'rain') {
-    state.pitch = 7.5;
-    state.roll = 1.2;
-    state.moisture = 72;
-    state.rain = 75;
-    state.vibration = 0.08;
+    state.pitch = 4.2;
+    state.roll = 0.9;
+    state.moisture = 62;
+    state.rain = 80;
+    state.rainDuration = 3.3;
+    state.vibration = 0.06;
   } else if (scenarioName === 'collapse') {
     state.pitch = 22.5;
     state.roll = 3.5;
     state.moisture = 90;
     state.rain = 95;
+    state.rainDuration = 4.6;
     state.vibration = 0.85;
   }
+  state.basePitch = state.pitch;
+  state.baseRoll = state.roll;
+  const hadPreview = Boolean(SoundEngine.previewTimer);
   SoundEngine.updateRain(state.rain);
   evaluateSystemStatus();
+  if (hadPreview) {
+    SoundEngine.updateSiren(state.sirenMode);
+  }
 }
 
 function manualSliderChange() {
+  if (state.autoLoop) {
+    toggleAutoDemo();
+  }
   state.pitch = parseFloat(document.getElementById('slider-pitch').value);
-  state.moisture = parseInt(document.getElementById('slider-moist').value);
-  state.rain = parseInt(document.getElementById('slider-rain').value);
+  state.basePitch = state.pitch;
+  state.moisture = parseInt(document.getElementById('slider-moist').value, 10);
+  state.rain = parseInt(document.getElementById('slider-rain').value, 10);
+  const rainDurEl = document.getElementById('slider-rain-dur');
+  if (rainDurEl) state.rainDuration = parseFloat(rainDurEl.value);
   state.vibration = parseFloat(document.getElementById('slider-vibe').value);
   SoundEngine.updateRain(state.rain);
   evaluateSystemStatus();
@@ -2438,14 +3776,18 @@ function manualSliderChange() {
 function toggleAutoDemo() {
   state.autoLoop = !state.autoLoop;
   const btn = document.getElementById('btn-auto-loop');
+  const label = document.getElementById('auto-loop-label');
   if (state.autoLoop) {
-    btn.className = 'px-2.5 py-1 rounded bg-rose-800 text-white border border-rose-600 text-xs font-medium transition';
-    btn.textContent = '⏹ Stop Loop';
+    btn.classList.add('is-active');
+    if (label) label.textContent = 'Hentikan Loop';
     startAutoLoop();
   } else {
-    btn.className = 'px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-purple-400 border border-slate-700 text-xs font-medium transition';
-    btn.textContent = '▶ Auto-Loop Demo';
+    btn.classList.remove('is-active');
+    if (label) label.textContent = 'Auto-Loop';
     clearInterval(state.autoLoopTimer);
+    state.autoLoopTimer = null;
+    state.basePitch = state.pitch;
+    state.baseRoll = state.roll;
   }
 }
 
@@ -2453,22 +3795,36 @@ function startAutoLoop() {
   let step = 0;
   state.autoLoopTimer = setInterval(() => {
     step = (step + 1) % 40;
-    if (step < 12) {
-      state.pitch = 2.0 + Math.sin(step) * 0.2;
-      state.moisture = 30 + step;
+    if (step < 10) {
+      // Fase 1: Kondisi Stabil
+      state.pitch = Number((2.0 + Math.sin(step) * 0.2).toFixed(2));
+      state.moisture = Math.round(30 + step);
       state.rain = 0;
+      state.rainDuration = 0.0;
       state.vibration = 0.02;
+    } else if (step < 18) {
+      // Fase 2: Hujan mulai turun (< 3 jam)
+      state.rain = 75;
+      state.rainDuration = Number((1.0 + (step - 10) * 0.22).toFixed(1));
+      state.moisture = Math.round(52 + (step - 10) * 1.5);
+      state.pitch = Number((4.0 + (step - 10) * 0.3).toFixed(2));
+      state.vibration = 0.05;
     } else if (step < 28) {
-      state.rain = 80;
-      state.moisture = 55 + (step - 12) * 1.8;
-      state.pitch = 4.0 + (step - 12) * 0.45;
-      state.vibration = 0.06 + Math.random() * 0.04;
+      // Fase 3: Hujan Lebat >= 3 Jam -> Sirine Hujan (aba-aba hati-hati)
+      state.rain = 85;
+      state.rainDuration = Number((3.0 + (step - 18) * 0.2).toFixed(1));
+      state.moisture = Math.round(66 + (step - 18) * 1.5);
+      state.pitch = Number((6.2 + (step - 18) * 0.45).toFixed(2));
+      state.vibration = Number((0.06 + Math.random() * 0.04).toFixed(2));
     } else {
+      // Fase 4: Keruntuhan Lereng -> Sirine Longsor (Evakuasi)
       state.rain = 95;
+      state.rainDuration = 5.0;
       state.moisture = 88;
-      state.pitch = 18.0 + Math.random() * 4;
-      state.vibration = 0.75 + Math.random() * 0.2;
+      state.pitch = Number((18.0 + Math.random() * 4).toFixed(2));
+      state.vibration = Number((0.75 + Math.random() * 0.2).toFixed(2));
     }
+    state.basePitch = state.pitch;
     SoundEngine.updateRain(state.rain);
     evaluateSystemStatus();
   }, 1000);
@@ -2476,10 +3832,109 @@ function startAutoLoop() {
 
 
 // ==========================================
-// 6. UI ACTIONS & MODALS
+// 6. UI ACTIONS & MODALS (SITE CONFIG + INSPECTOR)
 // ==========================================
+function populateSiteConfigForm(cfg) {
+  document.getElementById('cfg-location').value = cfg.locationName;
+  document.getElementById('cfg-destana').value = cfg.destanaName;
+  document.getElementById('cfg-soil').value = cfg.soilType;
+  document.getElementById('cfg-history').value = cfg.history;
+  document.getElementById('cfg-slope-angle').value = cfg.slopeAngle;
+  document.getElementById('cfg-slope-val').textContent = `${cfg.slopeAngle}°`;
+  document.getElementById('cfg-cliff-height').value = cfg.cliffHeight;
+  document.getElementById('cfg-house-dist').value = cfg.houseDistance;
+  document.getElementById('cfg-wall').checked = Boolean(cfg.hasRetainingWall);
+  document.getElementById('cfg-veg').checked = Boolean(cfg.hasDeepVegetation);
+}
+
+function readSiteConfigForm() {
+  return {
+    locationName: document.getElementById('cfg-location').value.trim() || 'Lokasi Custom',
+    destanaName: document.getElementById('cfg-destana').value.trim() || 'Posko Siaga',
+    soilType: document.getElementById('cfg-soil').value,
+    history: document.getElementById('cfg-history').value,
+    slopeAngle: Math.min(55, Math.max(15, parseInt(document.getElementById('cfg-slope-angle').value, 10) || 32)),
+    cliffHeight: Math.min(50, Math.max(2, parseFloat(document.getElementById('cfg-cliff-height').value) || 6)),
+    houseDistance: Math.min(100, Math.max(1, parseFloat(document.getElementById('cfg-house-dist').value) || 12)),
+    hasRetainingWall: document.getElementById('cfg-wall').checked,
+    hasDeepVegetation: document.getElementById('cfg-veg').checked
+  };
+}
+
+function previewSiteThresholds() {
+  const draft = readSiteConfigForm();
+  document.getElementById('cfg-slope-val').textContent = `${draft.slopeAngle}°`;
+  const th = computeAdaptiveThresholds(draft);
+
+  document.getElementById('cfg-prev-pitch').textContent = `${th.warnPitch}° / ${th.critPitch}°`;
+  document.getElementById('cfg-prev-moist').textContent = `${th.warnMoist}% / ${th.critMoist}%`;
+  document.getElementById('cfg-prev-vibe').textContent = `${th.critVibration}g`;
+
+  const el2h = document.getElementById('cfg-prev-2h');
+  if (th.isWithinDangerZone) {
+    el2h.textContent = `${draft.houseDistance}m < ${th.safeDistance}m (RAWAN)`;
+    el2h.className = 'text-rose-400';
+  } else {
+    el2h.textContent = `${draft.houseDistance}m ≥ ${th.safeDistance}m (AMAN)`;
+    el2h.className = 'text-emerald-400';
+  }
+
+  const vulnEl = document.getElementById('cfg-prev-vuln');
+  vulnEl.textContent = `KERENTANAN ${th.vulnerability} (${th.riskScore})`;
+  if (th.vulnerability === 'TINGGI') {
+    vulnEl.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-400 border border-rose-800';
+  } else if (th.vulnerability === 'SEDANG') {
+    vulnEl.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-950 text-amber-400 border border-amber-800';
+  } else {
+    vulnEl.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800';
+  }
+}
+
+function openSiteConfigModal() {
+  populateSiteConfigForm(state.siteConfig);
+  previewSiteThresholds();
+  const modal = document.getElementById('site-config-modal');
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+}
+
+function closeSiteConfigModal() {
+  const modal = document.getElementById('site-config-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+}
+
+function loadSitePreset(presetKey) {
+  const preset = SITE_PRESETS[presetKey];
+  if (!preset) return;
+  populateSiteConfigForm(preset);
+  previewSiteThresholds();
+  SoundEngine.playESP32Buzzer('click');
+}
+
+function saveSiteConfig() {
+  state.siteConfig = readSiteConfigForm();
+  try {
+    localStorage.setItem('landslide_ews_site_config_v2', JSON.stringify(state.siteConfig));
+  } catch (e) {}
+
+  const th = computeAdaptiveThresholds();
+  applySiteVisuals();
+  evaluateSystemStatus();
+  closeSiteConfigModal();
+  SoundEngine.playESP32Buzzer('info');
+  addIncident(
+    'INFO',
+    `Kalibrasi lokasi "${state.siteConfig.locationName}" (${th.soil.shortLabel}, lereng ${state.siteConfig.slopeAngle}°, kritis Pitch >${th.critPitch}°, VWC >${th.warnMoist}%) diterapkan.`
+  );
+}
+
 function openDeviceModal() {
-  document.getElementById('device-modal').classList.remove('hidden');
+  openSensorDetails('esp32');
 }
 
 function closeDeviceModal() {
@@ -2489,16 +3944,20 @@ function closeDeviceModal() {
 function calibrateSensorZero() {
   state.pitch = 0.0;
   state.roll = 0.0;
+  state.basePitch = 0.0;
+  state.baseRoll = 0.0;
   evaluateSystemStatus();
   addIncident('INFO', 'Kalibrasi nol MPU6050 tersimpan.');
 }
 
 // Wireframe toggle
-document.getElementById('btn-toggle-wire').addEventListener('click', () => {
+document.getElementById('btn-toggle-wire').addEventListener('click', (e) => {
   state.wireframe = !state.wireframe;
   if (subsoilMesh) subsoilMesh.material.wireframe = state.wireframe;
   if (slidingSoilWedge) slidingSoilWedge.material.wireframe = state.wireframe;
   if (bedrockMesh) bedrockMesh.material.wireframe = state.wireframe;
+  if (turfMesh) turfMesh.material.wireframe = state.wireframe;
+  e.currentTarget.classList.toggle('is-active', state.wireframe);
 });
 
 // Reset Camera
@@ -2512,32 +3971,53 @@ const tab2D = document.getElementById('tab-2d');
 const cont3D = document.getElementById('three-container');
 const cont2D = document.getElementById('twod-container');
 const threeControls = document.getElementById('three-controls');
+const hardwareFocusBar = document.getElementById('hardware-focus-bar');
 
 tab3D.addEventListener('click', () => {
-  tab3D.className = 'px-2.5 py-1 rounded text-xs font-medium bg-slate-800 text-sky-400 border border-slate-700 transition';
-  tab2D.className = 'px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition';
+  tab3D.classList.add('is-active');
+  tab2D.classList.remove('is-active');
+  tab3D.setAttribute('aria-selected', 'true');
+  tab2D.setAttribute('aria-selected', 'false');
   cont3D.classList.remove('hidden');
   cont2D.classList.add('hidden');
+  cont2D.classList.remove('flex');
   threeControls.classList.remove('hidden');
+  if (hardwareFocusBar) hardwareFocusBar.classList.remove('hidden');
+  requestAnimationFrame(onWindowResize);
 });
 
 tab2D.addEventListener('click', () => {
-  tab2D.className = 'px-2.5 py-1 rounded text-xs font-medium bg-slate-800 text-sky-400 border border-slate-700 transition';
-  tab3D.className = 'px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition';
+  tab2D.classList.add('is-active');
+  tab3D.classList.remove('is-active');
+  tab2D.setAttribute('aria-selected', 'true');
+  tab3D.setAttribute('aria-selected', 'false');
   cont3D.classList.add('hidden');
   cont2D.classList.remove('hidden');
+  cont2D.classList.add('flex');
   threeControls.classList.add('hidden');
+  if (hardwareFocusBar) hardwareFocusBar.classList.add('hidden');
 });
 
-// Sound Toggle (Hujan, Gemuruh, Sirene, Sensor Piezo)
+function syncSoundButtonUI(isNowActive) {
+  const iconOn = document.getElementById('sound-icon-on');
+  const iconOff = document.getElementById('sound-icon-off');
+  const label = document.getElementById('sound-label');
+  const btnSoundEl = document.getElementById('btn-sound');
+  if (iconOn) iconOn.classList.toggle('hidden', !isNowActive);
+  if (iconOff) iconOff.classList.toggle('hidden', isNowActive);
+  if (label) label.textContent = isNowActive ? 'Audio: Aktif' : 'Audio: Mute';
+  if (btnSoundEl) {
+    btnSoundEl.classList.toggle('text-rose-400', !isNowActive);
+    btnSoundEl.classList.toggle('border-rose-800', !isNowActive);
+  }
+}
+
+// Sound Toggle (Hujan, Gemuruh, Sirine Hujan, Sirine Longsor, Sensor Piezo)
 const btnSound = document.getElementById('btn-sound');
 if (btnSound) {
   btnSound.addEventListener('click', () => {
     const isNowActive = SoundEngine.toggleMute();
-    document.getElementById('sound-icon').textContent = isNowActive ? '🔊' : '🔇';
-    document.getElementById('sound-label').textContent = isNowActive ? 'Audio: Aktif' : 'Audio: Mute';
-    btnSound.classList.toggle('text-rose-400', !isNowActive);
-    btnSound.classList.toggle('bg-rose-950/40', !isNowActive);
+    syncSoundButtonUI(isNowActive);
     if (isNowActive) {
       SoundEngine.playESP32Buzzer('click');
     }
@@ -2551,6 +4031,14 @@ if (btnSound) {
   }, { once: true });
 });
 
+// Close active overlays with Escape key
+window.addEventListener('keydown', (evt) => {
+  if (evt.key === 'Escape') {
+    closeSiteConfigModal();
+    closeDeviceModal();
+  }
+});
+
 // Fullscreen
 document.getElementById('btn-fullscreen').addEventListener('click', () => {
   if (!document.fullscreenElement) {
@@ -2561,9 +4049,11 @@ document.getElementById('btn-fullscreen').addEventListener('click', () => {
 });
 
 // Toggle Demo Controller
-document.getElementById('btn-toggle-demo').addEventListener('click', () => {
+document.getElementById('btn-toggle-demo').addEventListener('click', (e) => {
   const dock = document.getElementById('demo-controller');
-  dock.classList.toggle('translate-y-full');
+  const isNowHidden = dock.classList.toggle('hidden');
+  e.currentTarget.classList.toggle('is-active', !isNowHidden);
+  e.currentTarget.setAttribute('aria-expanded', String(!isNowHidden));
 });
 
 
@@ -2571,12 +4061,20 @@ document.getElementById('btn-toggle-demo').addEventListener('click', () => {
 // 7. INITIALIZATION
 // ==========================================
 window.addEventListener('DOMContentLoaded', () => {
+  try {
+    const saved = localStorage.getItem('landslide_ews_site_config_v2');
+    if (saved) {
+      state.siteConfig = { ...SITE_PRESETS.maket_lab, ...JSON.parse(saved) };
+    }
+  } catch (e) {}
+
   initThreeJS();
   initTelemetryChart();
   evaluateSystemStatus();
 
-  addIncident('INFO', 'Mikrokontroler ESP32 DOIT DevKit V1 aktif.');
-  addIncident('INFO', 'Flume Akrilik Transparan HD & Kalibrasi MPU6050 siap.');
+  const th = computeAdaptiveThresholds();
+  addIncident('INFO', `Node aktif di ${state.siteConfig.locationName} (${th.soil.shortLabel}, Batas Kritis Pitch >${th.critPitch}°, Sirine Hujan ≥3.0 jam).`);
+  addIncident('INFO', `Posko ${state.siteConfig.destanaName} siap menerima broadcast Sirine & SMS.`);
 
   setInterval(() => {
     const now = new Date();
@@ -2584,16 +4082,22 @@ window.addEventListener('DOMContentLoaded', () => {
 
     if (state.status === 'WASPADA' || state.status === 'BAHAYA') {
       state.leadTimeSeconds++;
-      document.getElementById('val-leadtime').textContent = `${state.leadTimeSeconds}s`;
     }
 
     if (!state.autoLoop) {
       const jitterP = (Math.random() - 0.5) * 0.08;
       const jitterR = (Math.random() - 0.5) * 0.05;
-      state.pitch = Math.max(0, state.pitch + jitterP);
-      state.roll = Math.max(0, state.roll + jitterR);
+      state.pitch = Math.max(0, Number((state.basePitch + jitterP).toFixed(2)));
+      state.roll = Math.max(0, Number((state.baseRoll + jitterR).toFixed(2)));
+
+      // Akumulasi durasi hujan perlahan saat hujan lebat aktif & user tidak menggeser slider durasi
+      const durSlider = document.getElementById('slider-rain-dur');
+      if (state.rain >= 50 && document.activeElement !== durSlider && state.rainDuration < 8.0) {
+        state.rainDuration = Math.min(8.0, Number((state.rainDuration + 0.05).toFixed(2)));
+      }
     }
 
+    evaluateSystemStatus();
     updateChart();
   }, 1000);
 });

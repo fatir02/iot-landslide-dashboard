@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Deteksi Dini Longsor</title>
+  <title>EWS Longsor &bull; Digital Twin Geoteknik BPBD</title>
   <!-- Tailwind CSS Local -->
   <script src="assets/js/tailwind.min.js"></script>
   <!-- Three.js & OrbitControls Local -->
@@ -13,248 +13,361 @@
   <script src="assets/js/chart.umd.min.js"></script>
   <!-- Custom Styles -->
   <link rel="stylesheet" href="assets/css/styles.css">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            slate: {
-              850: '#141824',
-              900: '#0f131d',
-              950: '#090c14'
-            }
-          }
-        }
-      }
-    }
-  </script>
 </head>
-<body class="bg-[#090c14] text-slate-200 min-h-screen flex flex-col font-sans antialiased">
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-100">
 
-  <!-- TOP INSTRUMENTATION HEADER -->
-  <header class="bg-[#0f1422] border-b border-slate-800/90 px-4 lg:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-50">
-    <div class="flex items-center space-x-3">
-      <div class="w-8 h-8 rounded bg-slate-800 border border-slate-700 flex items-center justify-center text-sky-400 font-mono font-bold text-xs tracking-wider">
-        SMD
+  <!-- TOP INSTRUMENTATION BAR -->
+  <header class="bg-[#111621] border-b border-[#1e2636] px-4 lg:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-50">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-8 h-8 rounded bg-[#161d2b] border border-[#2d394f] flex items-center justify-center text-sky-400 shrink-0" aria-hidden="true">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 20h18"/>
+          <path d="M4 20l6-11 4 6 3-4 3 9"/>
+          <path d="M12 4v3"/>
+          <path d="M9.5 6.5L12 4l2.5 2.5"/>
+        </svg>
       </div>
-      <div>
-        <div class="flex items-center space-x-2">
-          <h1 class="text-sm font-semibold tracking-wide text-white uppercase">Sistem Telemetri & Deteksi Dini Longsor</h1>
-          <span class="px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-slate-800 border border-slate-700 rounded">ESP32 &bull; MPU6050 &bull; RF</span>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-[13px] font-semibold tracking-tight text-slate-100">Sistem Telemetri &amp; Deteksi Dini Longsor</h1>
+          <span class="px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-[#0b0f17] border border-[#1e2636] rounded">ESP32 &bull; MPU6050</span>
         </div>
-        <p class="text-[11px] text-slate-400">Uji Coba/ simulasi</p>
+        <button id="header-site-summary" type="button" onclick="openSiteConfigModal()" class="text-[11px] text-slate-400 hover:text-sky-300 transition text-left truncate max-w-full" title="Klik untuk konfigurasi profil lokasi dan kondisi tanah">
+          Lokasi: <strong class="text-slate-200 font-medium">Titik Pantau Lereng 01</strong> &bull; Lempung Berpasir (32°) &bull; Posko Siaga
+        </button>
       </div>
     </div>
 
-    <!-- Center System Status -->
-    <div class="hidden md:flex items-center space-x-4 bg-[#090c14] px-3.5 py-1 rounded border border-slate-800 text-xs font-mono">
-      <div class="flex items-center space-x-2">
-        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span class="text-slate-300">ESP32 Node: <span class="text-emerald-400 font-medium">ONLINE (50Hz)</span></span>
-      </div>
-      <div class="h-3 w-px bg-slate-800"></div>
-      <div class="text-slate-400" id="live-clock">12:00:00 WIB</div>
+    <!-- System Status & Clock -->
+    <div class="hidden xl:flex items-center gap-3 bg-[#0b0f17] px-3 py-1 rounded border border-[#1e2636] text-[11px] font-mono tabular-nums">
+      <span class="inline-flex items-center gap-1.5 text-slate-300">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        ESP32-NODE-01 &middot; <span class="text-emerald-400">50 Hz</span>
+      </span>
+      <span class="h-3 w-px bg-[#1e2636]"></span>
+      <span id="live-clock" class="text-slate-400">12:00:00 WIB</span>
     </div>
 
-    <!-- Right Controls -->
-    <div class="flex items-center space-x-2">
-      <button id="btn-sound" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300 flex items-center space-x-1.5 transition" title="Toggle Efek Audio (Hujan, Gemuruh Tanah Longsor, Sirine Alarm, Buzzer Sensor)">
-        <span id="sound-icon">🔊</span>
+    <!-- Primary Controls -->
+    <div class="flex items-center gap-2">
+      <button id="btn-site-config" type="button" onclick="openSiteConfigModal()" class="ctrl-btn-primary" title="Atur kondisi tanah, kemiringan lereng, jarak rumah 2H dan mitigasi sebelum pemasangan alat">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+        <span>Setup Lokasi</span>
+      </button>
+
+      <button id="btn-sound" type="button" class="ctrl-btn" title="Aktifkan atau bisukan audio simulasi (hujan, gemuruh, sirine hujan, sirine longsor)">
+        <svg id="sound-icon-on" class="ui-icon text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg id="sound-icon-off" class="ui-icon hidden text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <line x1="23" y1="9" x2="17" y2="15"/>
+          <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
         <span id="sound-label">Audio: Aktif</span>
       </button>
-      <button id="btn-toggle-demo" class="px-2.5 py-1 rounded bg-sky-700 hover:bg-sky-600 text-white text-xs font-medium border border-sky-600 transition">
-        Panel Simulasi
+
+      <button id="btn-toggle-demo" type="button" class="ctrl-btn is-active" aria-expanded="true">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="21" x2="4" y2="14"/>
+          <line x1="4" y1="10" x2="4" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="12"/>
+          <line x1="12" y1="8" x2="12" y2="3"/>
+          <line x1="20" y1="21" x2="20" y2="16"/>
+          <line x1="20" y1="12" x2="20" y2="3"/>
+          <line x1="1" y1="14" x2="7" y2="14"/>
+          <line x1="9" y1="8" x2="15" y2="8"/>
+          <line x1="17" y1="16" x2="23" y2="16"/>
+        </svg>
+        <span>Panel Uji</span>
       </button>
-      <button id="btn-fullscreen" class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs" title="Fullscreen">
-        ⛶
+
+      <button id="btn-fullscreen" type="button" class="ctrl-btn px-2" title="Layar Penuh" aria-label="Layar Penuh">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 3 21 3 21 9"/>
+          <polyline points="9 21 3 21 3 15"/>
+          <line x1="21" y1="3" x2="14" y2="10"/>
+          <line x1="3" y1="21" x2="10" y2="14"/>
+        </svg>
       </button>
     </div>
   </header>
 
-  <!-- KPI SUMMARY CARDS -->
-  <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 px-4 lg:px-6 py-2.5">
-    <!-- Card 1: Alert Level -->
-    <div id="card-alert" class="panel p-3 border-emerald-600/50 flex flex-col justify-between">
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Status Triase Lereng</span>
-        <span id="badge-alert-p" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">P0 - AMAN</span>
-      </div>
-      <div class="my-1.5">
-        <div id="text-alert-status" class="text-xl lg:text-2xl font-bold text-emerald-400 tracking-tight">KONDISI STABIL</div>
-        <p id="text-alert-desc" class="text-[11px] text-slate-400">Tidak ada deformasi geser aktif.</p>
-      </div>
-      <div class="pt-1.5 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
-        <span>Lead Time: <strong id="val-leadtime" class="text-slate-200">0s</strong></span>
-        <span>ML Confidence: <strong id="val-confidence" class="text-emerald-400">96.8%</strong></span>
-      </div>
-    </div>
+  <!-- UNIFIED TRIAGE & SENSOR TELEMETRY STRIP -->
+  <section class="px-4 lg:px-5 pt-3 pb-2.5">
+    <div id="card-alert" class="panel grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#1e2636] transition-colors duration-200">
 
-    <!-- Card 2: Inclinometer MPU6050 -->
-    <div class="panel p-3 flex flex-col justify-between">
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Inclinometer (MPU6050)</span>
-        <span class="text-[10px] font-mono text-sky-400">DMP Filter</span>
-      </div>
-      <div class="my-1.5 flex items-baseline space-x-4">
-        <div>
-          <span class="text-[11px] text-slate-400">Pitch:</span>
-          <span id="val-pitch" class="text-xl lg:text-2xl font-bold font-mono text-sky-400">2.1°</span>
+      <!-- Primary Triage State (Col 5) -->
+      <div class="lg:col-span-5 px-4 py-3 flex flex-col justify-between gap-2">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Status Triase Lereng</span>
+              <span id="badge-alert-p" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-950/80 text-emerald-400 border border-emerald-800/80">P0 - AMAN</span>
+            </div>
+            <div id="text-alert-status" class="text-xl font-semibold tracking-tight text-emerald-400 leading-tight">KONDISI STABIL</div>
+            <p id="text-alert-desc" class="text-xs text-slate-400 mt-0.5 truncate">Tidak ada deformasi geser aktif.</p>
+          </div>
+          <div class="text-right shrink-0 font-mono tabular-nums text-[11px] space-y-0.5">
+            <div class="text-slate-400">Lead: <strong id="val-leadtime" class="text-slate-200">0s</strong></div>
+            <div class="text-slate-400">ML: <strong id="val-confidence" class="text-emerald-400">96.8%</strong></div>
+          </div>
         </div>
-        <div class="h-5 w-px bg-slate-800"></div>
-        <div>
-          <span class="text-[11px] text-slate-400">Roll:</span>
-          <span id="val-roll" class="text-xl lg:text-2xl font-bold font-mono text-slate-300">0.8°</span>
-        </div>
-      </div>
-      <div class="pt-1.5 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
-        <span>Laju Geser: <strong id="val-tilt-rate" class="text-slate-200">0.04°/s</strong></span>
-        <span>Batas Kritis: <strong class="text-rose-400">&gt;15.0°</strong></span>
-      </div>
-    </div>
 
-    <!-- Card 3: Soil Moisture -->
-    <div class="panel p-3 flex flex-col justify-between">
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Kelembapan Tanah (VWC)</span>
-        <span id="badge-soil-status" class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-sky-400 border border-slate-700">OPTIMAL</span>
-      </div>
-      <div class="my-1.5">
-        <div class="flex items-baseline space-x-1">
-          <span id="val-moisture" class="text-xl lg:text-2xl font-bold font-mono text-sky-400">32%</span>
-          <span class="text-[11px] text-slate-400">Kapasitansi ADC1</span>
-        </div>
-        <div class="w-full bg-slate-800 rounded-full h-1 mt-1 overflow-hidden">
-          <div id="bar-moisture" class="bg-sky-500 h-1 rounded-full transition-all duration-300" style="width: 32%"></div>
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#1e2636] text-[11px]">
+          <span id="badge-landslide-type" class="px-2 py-0.5 rounded bg-[#0b0f17] text-slate-300 border border-[#1e2636] font-medium">Pola: Stabil</span>
+          <span id="badge-siren-type" class="px-2 py-0.5 rounded bg-[#0b0f17] text-slate-400 border border-[#1e2636] font-medium">Sirine: Standby</span>
         </div>
       </div>
-      <div class="pt-1.5 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
-        <span>Kondisi: <strong id="text-moisture-condition" class="text-slate-200">Normal / Kering</strong></span>
-        <span>Ambang Jenuh: <strong class="text-amber-400">&gt;70%</strong></span>
-      </div>
-    </div>
 
-    <!-- Card 4: Rain & Vibration -->
-    <div class="panel p-3 flex flex-col justify-between">
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Hujan & Akselerasi RMS</span>
-        <span class="text-[10px] font-mono text-slate-400">Dual Channel</span>
-      </div>
-      <div class="my-1.5 flex items-baseline space-x-4">
-        <div>
-          <span class="text-[11px] text-slate-400">Hujan:</span>
-          <span id="val-rain" class="text-xl lg:text-2xl font-bold font-mono text-sky-400">0%</span>
+      <!-- Supporting Sensor Channels (Col 7) -->
+      <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#1e2636]">
+
+        <!-- Channel: Inclinometer -->
+        <div class="px-4 py-3 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Inclinometer</span>
+            <span class="text-[10px] font-mono text-slate-500">MPU6050</span>
+          </div>
+          <div class="my-1.5 flex items-baseline gap-4 font-mono tabular-nums">
+            <div>
+              <span class="text-[11px] font-sans text-slate-400 block">Pitch</span>
+              <span id="val-pitch" class="text-xl font-semibold text-slate-100">2.1°</span>
+            </div>
+            <div>
+              <span class="text-[11px] font-sans text-slate-400 block">Roll</span>
+              <span id="val-roll" class="text-base font-medium text-slate-300">0.8°</span>
+            </div>
+          </div>
+          <div class="pt-1.5 border-t border-[#1e2636] flex items-center justify-between text-[11px] text-slate-400">
+            <span>Laju <strong id="val-tilt-rate" class="font-mono tabular-nums text-slate-200 font-medium">0.04°/s</strong></span>
+            <span>Kritis <strong id="val-crit-pitch-limit" class="font-mono tabular-nums text-rose-400 font-medium">&gt;15.0°</strong></span>
+          </div>
         </div>
-        <div class="h-5 w-px bg-slate-800"></div>
-        <div>
-          <span class="text-[11px] text-slate-400">Getar:</span>
-          <span id="val-vibe" class="text-xl lg:text-2xl font-bold font-mono text-amber-400">0.03g</span>
+
+        <!-- Channel: Soil Moisture -->
+        <div class="px-4 py-3 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Kelembapan VWC</span>
+            <span id="badge-soil-status" class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#0b0f17] text-slate-300 border border-[#1e2636]">OPTIMAL</span>
+          </div>
+          <div class="my-1.5">
+            <div class="flex items-baseline gap-2">
+              <span id="val-moisture" class="text-xl font-semibold font-mono tabular-nums text-slate-100">32%</span>
+              <span id="val-soil-type-label" class="text-[11px] text-slate-400 truncate">Lempung</span>
+            </div>
+            <div class="w-full bg-[#0b0f17] rounded-full h-1 mt-1.5 overflow-hidden">
+              <div id="bar-moisture" class="bg-sky-500 h-1 rounded-full transition-all duration-300" style="width: 32%"></div>
+            </div>
+          </div>
+          <div class="pt-1.5 border-t border-[#1e2636] flex items-center justify-between text-[11px] text-slate-400">
+            <strong id="text-moisture-condition" class="text-slate-200 font-medium">Normal / Kering</strong>
+            <span class="font-mono tabular-nums" id="val-crit-moist-limit">&gt;65% / 82%</span>
+          </div>
         </div>
-      </div>
-      <div class="pt-1.5 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
-        <span>Semprotan: <strong id="val-spray-status" class="text-slate-200">Off</strong></span>
-        <span>Baseline Noise: <strong class="text-emerald-400">0.01g</strong></span>
+
+        <!-- Channel: Rain, Duration & Vibration -->
+        <div class="px-4 py-3 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Hujan &amp; Getaran</span>
+            <span id="badge-rain-duration" class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#0b0f17] text-slate-400 border border-[#1e2636]">KERING</span>
+          </div>
+          <div class="my-1.5 grid grid-cols-3 gap-2 font-mono tabular-nums">
+            <div>
+              <span class="text-[11px] font-sans text-slate-400 block">Hujan</span>
+              <span id="val-rain" class="text-lg font-semibold text-slate-100">0%</span>
+            </div>
+            <div>
+              <span class="text-[11px] font-sans text-slate-400 block">Durasi</span>
+              <span id="val-rain-duration" class="text-lg font-semibold text-sky-300">0.0j</span>
+            </div>
+            <div>
+              <span class="text-[11px] font-sans text-slate-400 block">Getar</span>
+              <span id="val-vibe" class="text-lg font-semibold text-slate-200">0.03g</span>
+            </div>
+          </div>
+          <div class="pt-1.5 border-t border-[#1e2636] flex items-center justify-between text-[11px] text-slate-400">
+            <span>Spray <strong id="val-spray-status" class="text-slate-200 font-medium">Off</strong></span>
+            <span>Sirine Hujan <strong class="font-mono tabular-nums text-amber-400 font-medium">&ge;3.0j</strong></span>
+          </div>
+        </div>
+
       </div>
     </div>
   </section>
 
   <!-- MAIN WORKSPACE -->
-  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2.5 px-4 lg:px-6 pb-24">
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 px-4 lg:px-5 pb-4">
 
-    <!-- LEFT: 3D REALISTIC MODEL & 2D SCHEMATIC (Col 8) -->
-    <div class="lg:col-span-8 flex flex-col gap-2.5">
-      <div class="panel flex-1 flex flex-col overflow-hidden relative min-h-[480px]">
+    <!-- LEFT: 3D DIGITAL TWIN & 2D SCHEMATIC (Col 8) -->
+    <div class="lg:col-span-8 flex flex-col">
+      <div class="panel flex-1 flex flex-col overflow-hidden relative min-h-[500px]">
 
-        <!-- Viewport Toolbar -->
-        <div class="flex items-center justify-between px-3 py-2 border-b border-slate-800 bg-[#0f1422]">
-          <div class="flex items-center space-x-1.5">
-            <button id="tab-3d" class="px-2.5 py-1 rounded text-xs font-medium bg-slate-800 text-sky-400 border border-slate-700 transition">
-              3D Digital Twin Maket
+        <!-- Single-Row Viewport Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[#1e2636] bg-[#141a26]">
+          <!-- Mode Switcher -->
+          <div class="seg-group" role="tablist" aria-label="Mode Visualisasi Maket">
+            <button id="tab-3d" type="button" class="seg-btn is-active" role="tab" aria-selected="true">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                <line x1="12" y1="22.08" x2="12" y2="12"/>
+              </svg>
+              <span>Digital Twin 3D</span>
             </button>
-            <button id="tab-2d" class="px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition">
-              2D Skema Rekayasa Maket
+            <button id="tab-2d" type="button" class="seg-btn" role="tab" aria-selected="false">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <path d="M3 15l6-5 5 4 7-6"/>
+              </svg>
+              <span>Skema 2D &amp; Zona 2H</span>
             </button>
           </div>
 
-          <div id="three-controls" class="flex items-center flex-wrap gap-1.5 text-xs">
-            <!-- Camera Preset View Angle Switcher -->
-            <div class="flex items-center bg-[#090c14] rounded border border-slate-700/80 p-0.5 space-x-0.5">
-              <button id="btn-view-iso" class="px-2 py-0.5 rounded bg-sky-700 text-white text-[11px] font-medium transition" title="Tampak 3D Isometrik Maket">
-                📐 3D Iso
-              </button>
-              <button id="btn-view-front" class="px-2 py-0.5 rounded hover:bg-slate-800 text-slate-300 text-[11px] font-medium transition" title="Tampak Melintang Tembus Akrilik (Cross-Section)">
-                🔍 Akrilik Depan
-              </button>
-              <button id="btn-view-top" class="px-2 py-0.5 rounded hover:bg-slate-800 text-slate-300 text-[11px] font-medium transition" title="Tampak Atas Maket">
-                🔝 Atas
-              </button>
+          <!-- Compact 3D Camera & Rendering Controls -->
+          <div id="three-controls" class="flex items-center flex-wrap gap-1.5">
+            <div class="seg-group" aria-label="Sudut Kamera">
+              <button id="btn-view-iso" type="button" class="seg-btn is-active" title="Tampak 3D Isometrik Maket">Iso</button>
+              <button id="btn-view-front" type="button" class="seg-btn" title="Tampak Melintang Depan Akrilik">Depan</button>
+              <button id="btn-view-top" type="button" class="seg-btn" title="Tampak Atas Maket">Atas</button>
             </div>
 
-            <!-- Hardware Sensor Quick Focus Buttons -->
-            <div class="flex items-center bg-[#090c14] rounded border border-slate-700/80 p-0.5 space-x-0.5">
-              <button onclick="focusSensor('esp32')" class="px-1.5 py-0.5 rounded hover:bg-slate-800 text-sky-400 text-[11px] font-medium transition" title="Fokus & Inspeksi Board ESP32">
-                💻 ESP32
-              </button>
-              <button onclick="focusSensor('mpu6050')" class="px-1.5 py-0.5 rounded hover:bg-slate-800 text-cyan-400 text-[11px] font-medium transition" title="Fokus Inclinometer MPU6050 di Lereng">
-                🧭 Inclinometer
-              </button>
-              <button onclick="focusSensor('soil')" class="px-1.5 py-0.5 rounded hover:bg-slate-800 text-emerald-400 text-[11px] font-medium transition" title="Fokus Sensor Kelembapan Kapasitif v1.2">
-                🌱 Kelembapan
-              </button>
-              <button onclick="focusSensor('rain')" class="px-1.5 py-0.5 rounded hover:bg-slate-800 text-amber-400 text-[11px] font-medium transition" title="Fokus Sensor Hujan & LM393">
-                🌧️ Hujan
-              </button>
-              <button onclick="focusSensor('siren')" class="px-1.5 py-0.5 rounded hover:bg-slate-800 text-rose-400 text-[11px] font-medium transition" title="Fokus Sirine & Piezo Buzzer">
-                🚨 Sirine
-              </button>
-            </div>
+            <button id="btn-toggle-acrylic" type="button" class="ctrl-btn py-1 px-2 text-[11.5px]" title="Ganti Mode Tampilan Akrilik">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                <polyline points="2 17 12 22 22 17"/>
+                <polyline points="2 12 12 17 22 12"/>
+              </svg>
+              <span id="acrylic-label">Akrilik: HD</span>
+            </button>
 
-            <button id="btn-toggle-acrylic" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400 text-[11px] font-medium transition" title="Ganti Mode Tampilan Akrilik">
-              💎 Akrilik: HD
+            <button id="btn-toggle-wire" type="button" class="ctrl-btn py-1 px-2 text-[11.5px]">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <line x1="3.6" y1="9" x2="20.4" y2="9"/>
+                <line x1="3.6" y1="15" x2="20.4" y2="15"/>
+                <path d="M11.5 3a17 17 0 0 0 0 18"/>
+                <path d="M12.5 3a17 17 0 0 1 0 18"/>
+              </svg>
+              <span>Wireframe</span>
             </button>
-            <button id="btn-toggle-wire" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] transition">
-              Wireframe
+
+            <button id="btn-toggle-labels" type="button" class="ctrl-btn is-active py-1 px-2 text-[11.5px]" title="Tampilkan atau sembunyikan label sensor 3D">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                <line x1="7" y1="7" x2="7.01" y2="7"/>
+              </svg>
+              <span id="labels-label">Label: On</span>
             </button>
-            <button id="btn-toggle-labels" class="px-2 py-0.5 rounded bg-sky-900/80 hover:bg-sky-800 text-sky-300 border border-sky-700 text-[11px] transition" title="Toggle Tampilan Label 3D Sensor">
-              🏷️ Label: On
+
+            <button id="btn-reset-cam" type="button" class="ctrl-btn py-1 px-2 text-[11.5px]" title="Kembalikan Sudut Kamera">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="1 4 1 10 7 10"/>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+              </svg>
+              <span>Reset</span>
             </button>
-            <button id="btn-reset-cam" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] transition" title="Kembalikan Sudut Kamera">
-              ↺ Reset
-            </button>
-            <span class="text-slate-500 text-[11px] hidden sm:inline">&bull; Putar (Drag) &bull; Zoom (Scroll)</span>
           </div>
         </div>
 
         <!-- VIEWPORT AREA -->
-        <div class="relative flex-1 w-full h-full min-h-[420px]">
+        <div class="relative flex-1 w-full h-full min-h-[430px] bg-[#0a0d14]">
           <!-- 3D Canvas Container -->
           <div id="three-container" class="absolute inset-0 w-full h-full"></div>
 
-          <!-- Technical HUD Overlay -->
-          <div class="absolute top-3 left-3 pointer-events-none flex flex-col space-y-1 text-[11px] font-mono">
-            <div class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-800 text-slate-300 flex items-center space-x-1.5 shadow">
-              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-              <span>Maket: <strong class="text-sky-300">Flume Akrilik Transparan (60×30×40 cm)</strong></span>
-            </div>
-            <div class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-800 text-slate-300 flex items-center space-x-1.5 shadow">
-              <span class="text-slate-400">Dinding:</span>
-              <span class="text-slate-300">Akrilik PMMA 5mm &bull; Gratikul cm Terukir</span>
-            </div>
-            <div class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-800 text-slate-300 flex items-center space-x-1.5 shadow">
-              <span class="text-slate-400">Sensor Probe:</span>
-              <span id="hud-node-status" class="text-emerald-400 font-bold">ESP32-NODE-01 (Stabil)</span>
-            </div>
-            <div id="hud-shear-warning" class="hidden px-2 py-0.5 rounded bg-rose-950/90 border border-rose-700 text-rose-300 font-bold animate-pulse shadow">
-              ⚠️ Deformasi Geser Masif (Rotational Failure Aktif)
+          <!-- Compact Technical HUD Overlay (Top-Left) -->
+          <div class="absolute top-3 left-3 pointer-events-none max-w-xs">
+            <div class="bg-[#0b0e14]/88 backdrop-blur-sm border border-[#1e2636] rounded px-2.5 py-2 text-[11px] space-y-1 shadow-lg">
+              <div class="flex items-center gap-1.5 text-slate-200 font-medium">
+                <span class="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0"></span>
+                <span id="hud-site-name">Titik Pantau Lereng 01</span>
+                <span class="text-slate-500">&bull;</span>
+                <span id="hud-site-soil" class="text-slate-400 font-mono">Lempung Berpasir (32°)</span>
+              </div>
+              <div class="text-slate-400 font-mono flex items-center justify-between gap-3">
+                <span>Zona 2H:</span>
+                <span id="hud-2h-status" class="text-rose-400 font-medium">Rumah 12m (&lt; 2H: 16m)</span>
+              </div>
+              <div class="text-slate-400 font-mono flex items-center justify-between gap-3">
+                <span>Probe:</span>
+                <span id="hud-node-status" class="text-emerald-400 font-medium">NODE-01 (STABIL)</span>
+              </div>
+              <div id="hud-shear-warning" class="hidden pt-1 mt-1 border-t border-rose-900/60 text-rose-300 font-medium flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-rose-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/>
+                  <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <span>Deformasi Geser Aktif</span>
+              </div>
             </div>
           </div>
 
+          <!-- Floating Hardware Sensor Focus Strip (Bottom-Left of 3D Viewport) -->
+          <div id="hardware-focus-bar" class="absolute bottom-3 left-3 z-10 flex items-center flex-wrap gap-1 bg-[#0b0e14]/90 backdrop-blur-sm border border-[#1e2636] rounded p-1 shadow-lg">
+            <span class="text-[10px] font-medium uppercase tracking-wider text-slate-500 px-1.5">Inspeksi:</span>
+            <button type="button" onclick="focusSensor('esp32')" class="seg-btn py-1 px-2 text-[11px]" title="Fokus &amp; Inspeksi Board ESP32">
+              <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="2"/>
+                <rect x="9" y="9" width="6" height="6"/>
+                <line x1="9" y1="1" x2="9" y2="4"/>
+                <line x1="15" y1="1" x2="15" y2="4"/>
+                <line x1="9" y1="20" x2="9" y2="23"/>
+                <line x1="15" y1="20" x2="15" y2="23"/>
+                <line x1="20" y1="9" x2="23" y2="9"/>
+                <line x1="20" y1="14" x2="23" y2="14"/>
+                <line x1="1" y1="9" x2="4" y2="9"/>
+                <line x1="1" y1="14" x2="4" y2="14"/>
+              </svg>
+              <span>ESP32</span>
+            </button>
+            <button type="button" onclick="focusSensor('mpu6050')" class="seg-btn py-1 px-2 text-[11px]" title="Fokus Inclinometer MPU6050 di Lereng">
+              <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+              </svg>
+              <span>MPU6050</span>
+            </button>
+            <button type="button" onclick="focusSensor('soil')" class="seg-btn py-1 px-2 text-[11px]" title="Fokus Sensor Kelembapan Kapasitif v1.2">
+              <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+              </svg>
+              <span>Kelembapan</span>
+            </button>
+            <button type="button" onclick="focusSensor('rain')" class="seg-btn py-1 px-2 text-[11px]" title="Fokus Sensor Hujan &amp; LM393">
+              <svg class="w-3.5 h-3.5 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/>
+                <line x1="8" y1="16" x2="8" y2="21"/>
+                <line x1="12" y1="18" x2="12" y2="22"/>
+                <line x1="16" y1="16" x2="16" y2="21"/>
+              </svg>
+              <span>Hujan</span>
+            </button>
+            <button type="button" onclick="focusSensor('siren')" class="seg-btn py-1 px-2 text-[11px]" title="Fokus Sirine &amp; Piezo Buzzer">
+              <svg class="w-3.5 h-3.5 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span>Sirine</span>
+            </button>
+          </div>
+
+          <!-- Viewport Interaction Hint (Bottom-Right) -->
+          <div class="hidden sm:block absolute bottom-3 right-3 pointer-events-none text-[10px] font-mono text-slate-500 bg-[#0b0e14]/75 px-2 py-1 rounded border border-[#1e2636]">
+            Putar: Drag &bull; Zoom: Scroll &bull; Geser: Klik Kanan
+          </div>
+
           <!-- 2D CAD SCHEMATIC -->
-          <div id="twod-container" class="absolute inset-0 w-full h-full bg-[#0a0d14] p-6 hidden flex-col items-center justify-center">
-            <div class="w-full max-w-2xl bg-[#0f1422] border border-slate-800 rounded-lg p-5 relative">
-              <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3 text-xs font-mono">
-                <span class="font-bold text-slate-200">SKEMA POTONGAN MELINTANG MAKET AKRILIK (CROSS-SECTION)</span>
-                <span class="text-slate-500">Dimensi Maket: 60 x 30 x 40 cm</span>
+          <div id="twod-container" class="absolute inset-0 w-full h-full bg-[#0b0e14] p-4 hidden flex-col items-center justify-center overflow-y-auto">
+            <div class="w-full max-w-2xl bg-[#111621] border border-[#1e2636] rounded-md p-4 relative">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1e2636] pb-2 mb-3 text-xs">
+                <span class="font-semibold text-slate-200">Skema Potongan Melintang &amp; Aturan Jarak Aman (2&times;H)</span>
+                <span id="twod-site-badge" class="font-mono text-[11px] text-sky-400">Titik Pantau Lereng 01 &bull; Lempung Berpasir</span>
               </div>
 
               <!-- Vector Drawing -->
@@ -272,92 +385,127 @@
 
                 <!-- Box Acrylic Outer Frame -->
                 <rect x="30" y="30" width="540" height="230" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3" rx="2"/>
-                <text x="40" y="48" fill="#38bdf8" font-size="9" font-family="monospace">DINDING AKRILIK BENING 5MM (KAMERA SINKRONISASI VIDEO)</text>
+                <text x="40" y="48" fill="#38bdf8" font-size="9" font-family="monospace">AKUARIUM AKRILIK 30&times;30&times;30 CM (5MM) &bull; PENAMPANG &amp; ZONA 2H</text>
 
                 <!-- Rain Spray Nozzle -->
-                <circle cx="280" cy="50" r="8" fill="#0284c7"/>
-                <path d="M280 58 L240 110 M280 58 L280 110 M280 58 L320 110" stroke="#38bdf8" stroke-width="1" stroke-dasharray="2"/>
-                <text x="295" y="54" fill="#38bdf8" font-size="9" font-family="monospace">Semprotan Hujan Buatan (4 Skenario)</text>
+                <circle cx="230" cy="50" r="8" fill="#0284c7"/>
+                <path d="M230 58 L190 110 M230 58 L230 110 M230 58 L270 110" stroke="#38bdf8" stroke-width="1" stroke-dasharray="2"/>
+                <text x="245" y="54" fill="#38bdf8" font-size="9" font-family="monospace">Hujan Buatan (Batas Sirine Hujan &ge; 3 Jam)</text>
 
                 <!-- Stable Base / Bedrock -->
                 <polygon points="50,240 550,240 550,220 50,220" fill="#1e293b"/>
-                <text x="230" y="233" fill="#64748b" font-size="9" font-family="monospace">Pelat Dasar Berdrainase</text>
+                <text x="150" y="233" fill="#64748b" font-size="9" font-family="monospace">Pelat Dasar Berdrainase</text>
 
                 <!-- Subsoil Clay Layer -->
-                <polygon points="50,220 550,220 550,190 260,110 50,220" fill="url(#clayGrad)"/>
+                <polygon points="50,220 420,220 420,190 210,110 50,220" fill="url(#clayGrad)"/>
 
                 <!-- Topsoil Layer -->
-                <polygon points="50,210 550,180 550,160 260,85 50,190" fill="url(#soilGrad)"/>
+                <polygon points="50,210 420,180 420,160 210,85 50,190" fill="url(#soilGrad)"/>
+
+                <!-- Structural Mitigation: Retaining Wall (Tanggul Penahan) -->
+                <g id="svg-retaining-wall" class="hidden">
+                  <polygon points="402,220 424,220 419,150 407,150" fill="#64748b" stroke="#cbd5e1" stroke-width="1.2"/>
+                  <text x="380" y="143" fill="#cbd5e1" font-size="8" font-family="monospace">Tanggul Penahan</text>
+                </g>
+
+                <!-- Vegetative Mitigation: Deep-Root Trees -->
+                <g id="svg-vegetation" class="hidden">
+                  <rect x="115" y="130" width="4" height="28" fill="#78350f"/>
+                  <circle cx="117" cy="122" r="13" fill="#15803d" stroke="#22c55e" stroke-width="1"/>
+                  <rect x="165" y="95" width="4" height="24" fill="#78350f"/>
+                  <circle cx="167" cy="88" r="11" fill="#15803d" stroke="#22c55e" stroke-width="1"/>
+                  <path d="M117 158 L110 175 M117 158 L124 175 M167 119 L160 135 M167 119 L174 135" stroke="#854d0e" stroke-width="1.2"/>
+                  <text x="72" y="106" fill="#4ade80" font-size="8" font-family="monospace">Vegetasi Akar Kuat</text>
+                </g>
+
+                <!-- Safe Distance 2H Zone Line & House -->
+                <line x1="420" y1="160" x2="420" y2="220" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2"/>
+                <line id="svg-2h-boundary" x1="505" y1="130" x2="505" y2="220" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,2"/>
+                <text id="svg-2h-label" x="458" y="255" text-anchor="middle" fill="#f59e0b" font-size="8" font-family="monospace">Batas Aman &ge; 2H (16m)</text>
+
+                <!-- House / Settlement Indicator -->
+                <g id="svg-house" transform="translate(462, 188)">
+                  <polygon points="0,12 16,0 32,12" fill="#ef4444"/>
+                  <rect x="4" y="12" width="24" height="20" fill="#1e293b" stroke="#ef4444" stroke-width="1.2"/>
+                  <rect x="12" y="18" width="8" height="14" fill="#0f172a"/>
+                  <text id="svg-house-dist-text" x="16" y="-5" text-anchor="middle" fill="#fca5a5" font-size="8" font-family="monospace">Rumah 12m</text>
+                </g>
 
                 <!-- Soil Moisture Sensor -->
-                <rect x="220" y="105" width="5" height="35" fill="#f59e0b"/>
-                <text x="135" y="80" fill="#f59e0b" font-size="8" font-family="monospace">Sensor Kelembapan (ADC1)</text>
+                <g class="cursor-pointer" onclick="openSensorDetails('soil')">
+                  <rect x="192" y="102" width="5" height="35" fill="#f59e0b"/>
+                  <text x="95" y="78" fill="#f59e0b" font-size="8" font-family="monospace">Sensor Kelembapan (ADC1)</text>
+                </g>
 
                 <!-- Interactive ESP32 Node Marker -->
-                <g id="svg-node-click" class="cursor-pointer" onclick="openDeviceModal()">
-                  <circle id="svg-pulse-ring" cx="360" cy="115" r="16" fill="#10b981" fill-opacity="0.2"/>
-                  <circle id="svg-node-dot" cx="360" cy="115" r="8" fill="#10b981" stroke="#ffffff" stroke-width="1.5"/>
-                  <text x="360" y="118" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="bold">1</text>
-                  <!-- Tag Label -->
-                  <rect x="380" y="105" width="125" height="20" rx="3" fill="#0f172a" stroke="#10b981" stroke-width="1"/>
-                  <text x="386" y="118" fill="#10b981" font-size="8" font-family="monospace" font-weight="bold">ESP32 + MPU6050</text>
+                <g id="svg-node-click" class="cursor-pointer" onclick="openSensorDetails('esp32')">
+                  <circle id="svg-pulse-ring" cx="300" cy="115" r="16" fill="#10b981" fill-opacity="0.2"/>
+                  <circle id="svg-node-dot" cx="300" cy="115" r="8" fill="#10b981" stroke="#ffffff" stroke-width="1.5"/>
+                  <text x="300" y="118" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="bold">1</text>
+                  <rect x="320" y="105" width="122" height="20" rx="3" fill="#0f172a" stroke="#10b981" stroke-width="1"/>
+                  <text x="326" y="118" fill="#10b981" font-size="8" font-family="monospace" font-weight="bold">ESP32 + MPU6050</text>
                 </g>
 
                 <!-- Drainage Outlet -->
-                <rect x="525" y="225" width="25" height="10" fill="#0284c7" rx="1"/>
-                <text x="490" y="255" fill="#38bdf8" font-size="8" font-family="monospace">Outlet Drainase</text>
+                <rect x="405" y="225" width="20" height="10" fill="#0284c7" rx="1"/>
+                <text x="355" y="255" fill="#38bdf8" font-size="8" font-family="monospace">Outlet Drainase</text>
               </svg>
 
-              <p class="mt-3 text-center text-xs text-slate-400 font-mono">
-                Klik ikon <strong>Node ESP32 (1)</strong> untuk melihat pop-up telemetri perangkat.
+              <p id="twod-site-footer" class="mt-2.5 text-center text-[11px] text-slate-400">
+                Klik titik <strong class="text-slate-200">Node ESP32 (1)</strong> atau probe kelembapan untuk inspeksi &bull; Aturan BPBD: jarak aman bangunan minimal <strong class="text-slate-200">2 &times; Tinggi Tebing (2H)</strong>.
               </p>
             </div>
           </div>
 
           <!-- INTERACTIVE HARDWARE INSPECTOR MODAL -->
-          <div id="device-modal" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 max-w-[92%] panel p-4 shadow-2xl border-slate-700 hidden z-30 bg-[#0f1422]/95 backdrop-blur-md">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2.5">
-              <div class="flex items-center space-x-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span id="modal-sensor-title" class="font-bold text-xs text-white">ESP32 DOIT DevKit V1 (Main Gateway)</span>
+          <div id="device-modal" class="panel-overlay absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 max-w-[92%] p-4 hidden z-30 backdrop-blur-md">
+            <div class="flex items-center justify-between border-b border-[#1e2636] pb-2.5 mb-3">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                <span id="modal-sensor-title" class="font-semibold text-xs text-white truncate">ESP32 DOIT DevKit V1 (Main Gateway)</span>
               </div>
-              <button onclick="closeDeviceModal()" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded hover:bg-slate-800">✕</button>
+              <button type="button" onclick="closeDeviceModal()" class="text-slate-400 hover:text-white p-1 rounded hover:bg-[#1e2738]" aria-label="Tutup panel inspeksi">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
             </div>
 
-            <div class="space-y-2 text-xs font-mono">
-              <div class="bg-[#090c14] p-2 rounded border border-slate-800">
-                <span class="text-[10px] text-slate-400 block mb-0.5">Fungsi Komponen:</span>
-                <p id="modal-sensor-desc" class="text-slate-200 text-[11px] leading-relaxed">
+            <div class="space-y-2.5 text-xs">
+              <div class="panel-well p-2.5">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">Fungsi Komponen</span>
+                <p id="modal-sensor-desc" class="text-slate-300 text-[11.5px] leading-relaxed">
                   Pusat komputasi maket geoteknik: memproses data DMP dari MPU6050, membaca kelembapan kapasitif, serta memicu sirene alarm secara otomatis.
                 </p>
               </div>
 
-              <div class="space-y-1">
-                <div class="flex justify-between py-0.5 border-b border-slate-800/60">
-                  <span class="text-slate-400">Posisi di Maket:</span>
-                  <span id="modal-sensor-loc" class="text-slate-200 text-right">Bracket Akrilik Sisi Kiri</span>
+              <dl class="space-y-1.5 text-[11.5px]">
+                <div class="flex justify-between gap-3 py-1 border-b border-[#1e2636]">
+                  <dt class="text-slate-400 shrink-0">Posisi</dt>
+                  <dd id="modal-sensor-loc" class="text-slate-200 text-right">Bracket Akrilik Sisi Kiri</dd>
                 </div>
-                <div class="flex justify-between py-0.5 border-b border-slate-800/60">
-                  <span class="text-slate-400">Catu Daya:</span>
-                  <span id="modal-sensor-pwr" class="text-emerald-400 text-right">5.0V USB VCC (Regulated)</span>
+                <div class="flex justify-between gap-3 py-1 border-b border-[#1e2636]">
+                  <dt class="text-slate-400 shrink-0">Catu Daya</dt>
+                  <dd id="modal-sensor-pwr" class="text-emerald-400 font-mono text-right">5.0V USB VCC</dd>
                 </div>
-                <div class="flex justify-between py-0.5 border-b border-slate-800/60">
-                  <span class="text-slate-400">Jalur GPIO / Pinout:</span>
-                  <span id="modal-sensor-gpio" class="text-sky-400 text-right">I2C (GPIO 21 & 22)</span>
+                <div class="flex justify-between gap-3 py-1 border-b border-[#1e2636]">
+                  <dt class="text-slate-400 shrink-0">Pinout GPIO</dt>
+                  <dd id="modal-sensor-gpio" class="text-sky-400 font-mono text-right">I2C (GPIO 21 &amp; 22)</dd>
                 </div>
-                <div class="flex justify-between py-0.5 border-b border-slate-800/60">
-                  <span class="text-slate-400">Telemetri Live:</span>
-                  <span id="modal-sensor-telem" class="text-amber-400 text-right">Pitch: 2.1° | Roll: 0.8°</span>
+                <div class="flex justify-between gap-3 py-1 border-b border-[#1e2636]">
+                  <dt class="text-slate-400 shrink-0">Telemetri Live</dt>
+                  <dd id="modal-sensor-telem" class="text-amber-300 font-mono tabular-nums text-right">Pitch: 2.1° | Roll: 0.8°</dd>
                 </div>
-              </div>
+              </dl>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 mt-3 pt-2 border-t border-slate-800">
-              <button onclick="calibrateSensorZero()" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+            <div class="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-[#1e2636]">
+              <button type="button" onclick="calibrateSensorZero()" class="ctrl-btn justify-center py-1.5">
                 Kalibrasi Nol
               </button>
-              <button onclick="closeDeviceModal()" class="px-2.5 py-1.5 rounded bg-sky-700 hover:bg-sky-600 text-white text-xs font-medium transition">
-                Tutup Info
+              <button type="button" onclick="closeDeviceModal()" class="ctrl-btn-primary justify-center py-1.5">
+                Tutup
               </button>
             </div>
           </div>
@@ -366,109 +514,241 @@
       </div>
     </div>
 
-    <!-- RIGHT: TELEMETRY CHART, ML BENCHMARK & INCIDENT FEED (Col 4) -->
-    <div class="lg:col-span-4 flex flex-col gap-2.5">
+    <!-- RIGHT: TELEMETRY CHART, ML COMPARISON & INCIDENT FEED (Col 4) -->
+    <div class="lg:col-span-4 flex flex-col gap-3">
 
       <!-- TELEMETRY CHART -->
-      <div class="panel p-3 flex flex-col">
-        <div class="flex items-center justify-between mb-2">
-          <div class="flex items-center space-x-2">
-            <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Telemetri Real-Time</span>
-          </div>
-          <span class="text-[10px] font-mono text-slate-400">30s Rolling Window</span>
+      <section class="panel p-3.5 flex flex-col">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Telemetri Real-Time</h2>
+          <span class="text-[10px] font-mono tabular-nums text-slate-500">Jendela 30s</span>
         </div>
-        <div class="h-40 w-full">
+        <div class="h-40 w-full panel-well p-2">
           <canvas id="telemetryChart"></canvas>
         </div>
-      </div>
+      </section>
 
-      <!-- MACHINE LEARNING BENCHMARK CARD -->
-      <div class="panel p-3 flex flex-col">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Komparasi Machine Learning</span>
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-purple-400 border border-slate-700">GroupKFold</span>
+      <!-- MACHINE LEARNING BENCHMARK -->
+      <section class="panel p-3.5 flex flex-col">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Komparasi Klasifikasi</h2>
+          <span class="text-[10px] font-mono text-slate-400">Site-Adaptive vs Statis</span>
         </div>
-        <div class="grid grid-cols-2 gap-2 text-xs font-mono">
-          <div class="bg-[#090c14] p-2 rounded border border-slate-800">
-            <div class="text-[10px] text-slate-400">Model Utama</div>
-            <div class="font-bold text-sky-400 text-xs">Random Forest</div>
-            <div class="text-[11px] text-slate-300 mt-1">Status: <strong id="ml-rf-pred" class="text-emerald-400">AMAN</strong></div>
-            <div class="text-[10px] text-slate-400">F1-Score: 94.2%</div>
+        <div class="panel-well grid grid-cols-2 divide-x divide-[#1e2636]">
+          <div class="p-2.5">
+            <div class="text-[11px] font-semibold text-sky-400">Random Forest</div>
+            <div class="text-xs text-slate-300 mt-1">Prediksi: <strong id="ml-rf-pred" class="font-mono text-emerald-400">AMAN</strong></div>
+            <div class="text-[10.5px] text-slate-500 mt-0.5">Kalibrasi tanah &amp; lereng</div>
           </div>
-          <div class="bg-[#090c14] p-2 rounded border border-slate-800">
-            <div class="text-[10px] text-slate-400">Baseline Pembanding</div>
-            <div class="font-bold text-slate-300 text-xs">Aturan Ambang</div>
-            <div class="text-[11px] text-slate-300 mt-1">Status: <strong id="ml-base-pred" class="text-emerald-400">AMAN</strong></div>
-            <div class="text-[10px] text-slate-400">Ambang: Statis</div>
+          <div class="p-2.5">
+            <div class="text-[11px] font-semibold text-slate-300">Ambang Statis</div>
+            <div class="text-xs text-slate-300 mt-1">Prediksi: <strong id="ml-base-pred" class="font-mono text-emerald-400">AMAN</strong></div>
+            <div class="text-[10.5px] text-slate-500 mt-0.5">Baku 15.0° / 70%</div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- INCIDENT LOG FEED -->
-      <div class="panel p-3 flex-1 flex flex-col">
-        <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-800">
-          <div class="flex items-center space-x-2">
-            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Log Kejadian & Peringatan</span>
-          </div>
-          <button onclick="clearIncidentLog()" class="text-[10px] text-slate-400 hover:text-slate-200">Clear</button>
+      <!-- INCIDENT & ALERT LOG FEED -->
+      <section class="panel p-3.5 flex-1 flex flex-col min-h-[210px]">
+        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-[#1e2636]">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Log Kejadian &amp; Broadcast Peringatan</h2>
+          <button type="button" onclick="clearIncidentLog()" class="text-[11px] text-slate-400 hover:text-slate-200 transition">Bersihkan</button>
         </div>
 
         <div id="incident-feed" class="space-y-1.5 overflow-y-auto max-h-52 pr-1 text-xs">
-          <!-- Dynamically populated incident cards -->
+          <!-- Populated dynamically -->
         </div>
-      </div>
+      </section>
 
     </div>
   </main>
 
-  <!-- BOTTOM SIMULATION CONTROLLER DOCK -->
-  <footer id="demo-controller" class="fixed bottom-0 left-0 right-0 bg-[#0f1422] border-t border-slate-800 p-2.5 z-40 shadow-2xl transition-transform duration-300">
-    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2.5">
-
-      <!-- Preset Scenarios -->
-      <div class="flex items-center flex-wrap gap-1.5">
-        <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider mr-1">Skenario Demo:</span>
-        <button onclick="applyScenario('normal')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 text-xs font-medium transition">
-          1. Normal (Aman)
-        </button>
-        <button onclick="applyScenario('rain')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 text-xs font-medium transition">
-          2. Hujan (Waspada)
-        </button>
-        <button onclick="applyScenario('collapse')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-rose-400 border border-slate-700 text-xs font-medium transition">
-          3. Longsor Runtuh (Bahaya)
-        </button>
-        <button id="btn-auto-loop" onclick="toggleAutoDemo()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-purple-400 border border-slate-700 text-xs font-medium transition">
-          ▶ Auto-Loop Demo
+  <!-- PRE-INSTALLATION SITE CONFIGURATION MODAL -->
+  <div id="site-config-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="site-modal-title">
+    <div class="w-full max-w-2xl panel-overlay overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-[#1e2636] bg-[#141a26]">
+        <div>
+          <h2 id="site-modal-title" class="text-sm font-semibold text-white">Konfigurasi Pra-Pemasangan Alat &amp; Profil Lereng</h2>
+          <p class="text-[11.5px] text-slate-400 mt-0.5">Sesuaikan parameter tanah, geometri tebing (2H), riwayat &amp; mitigasi sebelum node diaktifkan</p>
+        </div>
+        <button type="button" onclick="closeSiteConfigModal()" class="text-slate-400 hover:text-white p-1.5 rounded hover:bg-[#1e2738]" aria-label="Tutup konfigurasi lokasi">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
         </button>
       </div>
 
-      <!-- Live Sliders -->
-      <div class="flex items-center flex-wrap gap-3.5 text-xs font-mono">
-        <div class="flex items-center space-x-1.5">
-          <span class="text-slate-400">Pitch:</span>
-          <input id="slider-pitch" type="range" min="0" max="35" step="0.5" value="2" class="w-20" oninput="manualSliderChange()">
-          <span id="slider-pitch-val" class="text-sky-400 w-8">2.0°</span>
+      <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <!-- Quick Terrain Templates -->
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-2">Template Cepat Kondisi Tanah &amp; Lereng (Opsional)</span>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" onclick="loadSitePreset('maket_lab')" class="ctrl-btn justify-center py-1.5">Maket Lab 30cm</button>
+            <button type="button" onclick="loadSitePreset('lereng_lempung')" class="ctrl-btn justify-center py-1.5">Lereng Lempung</button>
+            <button type="button" onclick="loadSitePreset('lereng_curam')" class="ctrl-btn justify-center py-1.5">Rombakan Curam</button>
+            <button type="button" onclick="loadSitePreset('dengan_mitigasi')" class="ctrl-btn justify-center py-1.5">Dengan Mitigasi</button>
+          </div>
         </div>
 
-        <div class="flex items-center space-x-1.5">
-          <span class="text-slate-400">Lembap:</span>
-          <input id="slider-moist" type="range" min="10" max="98" step="1" value="32" class="w-20" oninput="manualSliderChange()">
-          <span id="slider-moist-val" class="text-sky-400 w-8">32%</span>
+        <!-- Site Inputs Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfg-location" class="text-[11.5px] font-medium text-slate-300 block mb-1">Lokasi Pemasangan Node</label>
+            <input id="cfg-location" type="text" oninput="previewSiteThresholds()" class="w-full px-2.5 py-1.5 rounded bg-[#0b0f17] border border-[#2d394f] text-slate-100 focus:border-sky-500">
+          </div>
+          <div>
+            <label for="cfg-destana" class="text-[11.5px] font-medium text-slate-300 block mb-1">Posko / Penerima Peringatan SMS</label>
+            <input id="cfg-destana" type="text" oninput="previewSiteThresholds()" class="w-full px-2.5 py-1.5 rounded bg-[#0b0f17] border border-[#2d394f] text-slate-100 focus:border-sky-500">
+          </div>
+
+          <div>
+            <label for="cfg-soil" class="text-[11.5px] font-medium text-slate-300 block mb-1">Jenis Tanah / Material Lereng</label>
+            <select id="cfg-soil" onchange="previewSiteThresholds()" class="w-full px-2.5 py-1.5 rounded bg-[#0b0f17] border border-[#2d394f] text-slate-100 focus:border-sky-500">
+              <option value="lempung">Lempung / Tanah Liat (Kohesi turun saat jenuh)</option>
+              <option value="lempung_berpasir">Lempung Berpasir (Translasi sedang)</option>
+              <option value="rombakan">Tanah Gembur / Rombakan (Debris flow)</option>
+              <option value="batuan_lapuk">Tebing Batuan Lapuk (Runtuhan curam)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="cfg-history" class="text-[11.5px] font-medium text-slate-300 block mb-1">Riwayat Longsor di Lokasi</label>
+            <select id="cfg-history" onchange="previewSiteThresholds()" class="w-full px-2.5 py-1.5 rounded bg-[#0b0f17] border border-[#2d394f] text-slate-100 focus:border-sky-500">
+              <option value="belum">Belum Pernah Terjadi</option>
+              <option value="pernah">Pernah (&gt; 1 Tahun Lalu)</option>
+              <option value="sering">Sering / Zona Aktif (Ada Rekahan Lama)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="cfg-slope-angle" class="text-[11.5px] font-medium text-slate-300 block mb-1.5">Kemiringan Lereng Awal: <strong id="cfg-slope-val" class="font-mono text-sky-400">34°</strong></label>
+            <input id="cfg-slope-angle" type="range" min="15" max="55" step="1" value="34" oninput="previewSiteThresholds()" class="w-full">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="cfg-cliff-height" class="text-[11.5px] font-medium text-slate-300 block mb-1">Tinggi Tebing H (m)</label>
+              <input id="cfg-cliff-height" type="number" min="2" max="50" step="1" value="8" oninput="previewSiteThresholds()" class="w-full px-2.5 py-1.5 rounded bg-[#0b0f17] border border-[#2d394f] text-slate-100 font-mono">
+            </div>
+            <div>
+              <label for="cfg-house-dist" class="text-[11.5px] font-medium text-slate-300 block mb-1">Jarak Rumah d (m)</label>
+              <input id="cfg-house-dist" type="number" min="1" max="100" step="1" value="12" oninput="previewSiteThresholds()" class="w-full px-2.5 py-1.5 rounded bg-[#0b0f17] border border-[#2d394f] text-slate-100 font-mono">
+            </div>
+          </div>
         </div>
 
-        <div class="flex items-center space-x-1.5">
-          <span class="text-slate-400">Hujan:</span>
-          <input id="slider-rain" type="range" min="0" max="100" step="5" value="0" class="w-16" oninput="manualSliderChange()">
-          <span id="slider-rain-val" class="text-sky-400 w-8">0%</span>
+        <!-- Structural & Vegetative Mitigation -->
+        <div class="panel-well p-3 space-y-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Mitigasi Terpasang di Lapangan</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 cursor-pointer text-slate-200">
+              <input id="cfg-wall" type="checkbox" onchange="previewSiteThresholds()" class="rounded border-slate-600 bg-slate-800 text-sky-500">
+              <span>Mitigasi Struktural (Tanggul Penahan)</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer text-slate-200">
+              <input id="cfg-veg" type="checkbox" onchange="previewSiteThresholds()" class="rounded border-slate-600 bg-slate-800 text-emerald-500">
+              <span>Mitigasi Vegetatif (Pohon Akar Kuat)</span>
+            </label>
+          </div>
         </div>
 
-        <div class="flex items-center space-x-1.5">
-          <span class="text-slate-400">Getar:</span>
-          <input id="slider-vibe" type="range" min="0" max="1.5" step="0.05" value="0.03" class="w-16" oninput="manualSliderChange()">
-          <span id="slider-vibe-val" class="text-amber-400 w-10">0.03g</span>
+        <!-- Live Adaptive Threshold Preview -->
+        <div class="panel-well p-3 border-[#26354d] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Hasil Kalibrasi Ambang Bahaya Adaptif</span>
+            <span id="cfg-prev-vuln" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-950 text-rose-400 border border-rose-800">KERENTANAN TINGGI</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11.5px] pt-1">
+            <div><span class="text-slate-400 block text-[10.5px]">Pitch Waspada / Kritis</span><strong id="cfg-prev-pitch" class="font-mono text-slate-100">4.8° / 11.2°</strong></div>
+            <div><span class="text-slate-400 block text-[10.5px]">VWC Waspada / Jenuh</span><strong id="cfg-prev-moist" class="font-mono text-slate-100">55% / 72%</strong></div>
+            <div><span class="text-slate-400 block text-[10.5px]">Batas Getaran</span><strong id="cfg-prev-vibe" class="font-mono text-slate-100">0.52g</strong></div>
+            <div><span class="text-slate-400 block text-[10.5px]">Aturan Jarak 2&times;H</span><strong id="cfg-prev-2h" class="font-mono text-rose-400">12m &lt; 16m (RAWAN)</strong></div>
+          </div>
+          <p class="text-[11px] text-slate-400 pt-1 border-t border-[#1e2636]">
+            Indikator Hujan BPBD: hujan lebat (&ge;50%) selama <strong class="text-slate-200">&ge; 3.0 jam</strong> mengaktifkan <strong class="text-amber-300">Sirine Hujan</strong> sebagai aba-aba hati-hati, terpisah dari <strong class="text-rose-400">Sirine Longsor</strong>.
+          </p>
         </div>
+      </div>
+
+      <div class="px-4 py-3 border-t border-[#1e2636] bg-[#141a26] flex items-center justify-end gap-2">
+        <button type="button" onclick="closeSiteConfigModal()" class="ctrl-btn py-1.5 px-3">Batal</button>
+        <button type="button" onclick="saveSiteConfig()" class="ctrl-btn-primary py-1.5 px-3.5">Terapkan &amp; Kalibrasi Node</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM SIMULATION WORKBENCH DOCK -->
+  <footer id="demo-controller" class="sticky bottom-0 z-40 bg-[#111621]/95 backdrop-blur-md border-t border-[#1e2636] px-4 lg:px-5 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2.5">
+
+      <!-- Scenarios & Dual Siren Verification -->
+      <div class="flex items-center flex-wrap gap-2">
+        <div class="seg-group" aria-label="Skenario Simulasi">
+          <button type="button" onclick="applyScenario('normal')" class="seg-btn">Normal</button>
+          <button type="button" onclick="applyScenario('rain')" class="seg-btn" title="Hujan lebat >= 3 jam memicu Sirine Hujan">Hujan &ge; 3 Jam</button>
+          <button type="button" onclick="applyScenario('collapse')" class="seg-btn" title="Pergerakan kritis memicu Sirine Longsor">Longsor Kritis</button>
+        </div>
+
+        <button id="btn-auto-loop" type="button" onclick="toggleAutoDemo()" class="ctrl-btn py-1 px-2.5">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          <span id="auto-loop-label">Auto-Loop</span>
+        </button>
+
+        <div class="h-4 w-px bg-[#1e2636] hidden sm:block"></div>
+
+        <div class="seg-group" aria-label="Uji Tipe Sirine">
+          <button type="button" onclick="SoundEngine.previewSiren('RAIN_CAUTION')" class="seg-btn hover:text-amber-300" title="Dengarkan Sirine Hujan (>=3 jam)">
+            <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/>
+              <line x1="8" y1="16" x2="8" y2="21"/>
+              <line x1="16" y1="16" x2="16" y2="21"/>
+            </svg>
+            <span>Tes Sirine Hujan</span>
+          </button>
+          <button type="button" onclick="SoundEngine.previewSiren('LANDSLIDE_DANGER')" class="seg-btn hover:text-rose-300" title="Dengarkan Sirine Longsor (Evakuasi)">
+            <svg class="w-3.5 h-3.5 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span>Tes Sirine Longsor</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Calibrated Sensor Sliders -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-[11px]">
+        <label class="flex items-center gap-2">
+          <span class="text-slate-400 w-11 shrink-0">Pitch</span>
+          <input id="slider-pitch" type="range" min="0" max="35" step="0.5" value="2" class="w-full min-w-[60px]" oninput="manualSliderChange()">
+          <span id="slider-pitch-val" class="font-mono tabular-nums text-slate-200 w-9 text-right shrink-0">2.0°</span>
+        </label>
+
+        <label class="flex items-center gap-2">
+          <span class="text-slate-400 w-12 shrink-0">Lembap</span>
+          <input id="slider-moist" type="range" min="10" max="98" step="1" value="32" class="w-full min-w-[60px]" oninput="manualSliderChange()">
+          <span id="slider-moist-val" class="font-mono tabular-nums text-slate-200 w-8 text-right shrink-0">32%</span>
+        </label>
+
+        <label class="flex items-center gap-2">
+          <span class="text-slate-400 w-10 shrink-0">Hujan</span>
+          <input id="slider-rain" type="range" min="0" max="100" step="5" value="0" class="w-full min-w-[60px]" oninput="manualSliderChange()">
+          <span id="slider-rain-val" class="font-mono tabular-nums text-slate-200 w-8 text-right shrink-0">0%</span>
+        </label>
+
+        <label class="flex items-center gap-2">
+          <span class="text-slate-400 w-10 shrink-0">Durasi</span>
+          <input id="slider-rain-dur" type="range" min="0" max="8" step="0.5" value="0" class="w-full min-w-[60px]" oninput="manualSliderChange()">
+          <span id="slider-rain-dur-val" class="font-mono tabular-nums text-sky-300 w-8 text-right shrink-0">0.0j</span>
+        </label>
+
+        <label class="flex items-center gap-2 col-span-2 sm:col-span-1">
+          <span class="text-slate-400 w-10 shrink-0">Getar</span>
+          <input id="slider-vibe" type="range" min="0" max="1.5" step="0.05" value="0.03" class="w-full min-w-[60px]" oninput="manualSliderChange()">
+          <span id="slider-vibe-val" class="font-mono tabular-nums text-slate-200 w-10 text-right shrink-0">0.03g</span>
+        </label>
       </div>
 
     </div>
